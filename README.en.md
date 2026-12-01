@@ -3,6 +3,7 @@
 <p align="center">A single-header C++ profiler for timed scopes, call trees, and flame graphs.</p>
 
 <p align="center">
+  <a href="https://github.com/ez8-co/ezpp/actions/workflows/ci.yml"><img alt="Build and test status" src="https://github.com/ez8-co/ezpp/actions/workflows/ci.yml/badge.svg?branch=master"></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-31775b"></a>
   <img alt="C++11 and later" src="https://img.shields.io/badge/C%2B%2B-11%2B-3263a8">
 </p>

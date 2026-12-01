@@ -3,6 +3,7 @@
 <p align="center">单头文件 C++ 性能剖析器。用宏测量作用域，用调用树和火焰图定位瓶颈。</p>
 
 <p align="center">
+  <a href="https://github.com/ez8-co/ezpp/actions/workflows/ci.yml"><img alt="构建和测试状态" src="https://github.com/ez8-co/ezpp/actions/workflows/ci.yml/badge.svg?branch=master"></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-31775b"></a>
   <img alt="C++11 and later" src="https://img.shields.io/badge/C%2B%2B-11%2B-3263a8">
 </p>
