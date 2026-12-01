@@ -36,3 +36,6 @@ CMakeFiles
 *.exe
 *.out
 *.app
+
+# Python bytecode
+__pycache__/

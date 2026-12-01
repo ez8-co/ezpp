@@ -1,0 +1,1239 @@
+{
+  "date": "2026-11-30",
+  "host": "Intel Xeon E5-2696 v4, WSL2 Ubuntu 24.04 and Windows",
+  "workload_runs": {
+    "cpu": {
+      "rounds": 64,
+      "checksum": 3174282190318022016,
+      "runs": {
+        "scan-off": [
+          {
+            "workload_ns": 4097801300,
+            "process_ns": 4108652600,
+            "checksum": 3174282190318022016
+          },
+          {
+            "workload_ns": 4150589790,
+            "process_ns": 4152712590,
+            "checksum": 3174282190318022016
+          },
+          {
+            "workload_ns": 3890266031,
+            "process_ns": 3893847029,
+            "checksum": 3174282190318022016
+          },
+          {
+            "workload_ns": 3859488787,
+            "process_ns": 3862347488,
+            "checksum": 3174282190318022016
+          },
+          {
+            "workload_ns": 3165757848,
+            "process_ns": 3169822248,
+            "checksum": 3174282190318022016
+          }
+        ],
+        "scan-flat": [
+          {
+            "workload_ns": 4656308900,
+            "process_ns": 4660830600,
+            "checksum": 3174282190318022016
+          },
+          {
+            "workload_ns": 4295535337,
+            "process_ns": 4299452427,
+            "checksum": 3174282190318022016
+          },
+          {
+            "workload_ns": 3968752402,
+            "process_ns": 3972792103,
+            "checksum": 3174282190318022016
+          },
+          {
+            "workload_ns": 3588591598,
+            "process_ns": 3592685098,
+            "checksum": 3174282190318022016
+          },
+          {
+            "workload_ns": 3141448427,
+            "process_ns": 3144041726,
+            "checksum": 3174282190318022016
+          }
+        ],
+        "scan-tree": [
+          {
+            "workload_ns": 4267139900,
+            "process_ns": 4272106900,
+            "checksum": 3174282190318022016
+          },
+          {
+            "workload_ns": 4148148126,
+            "process_ns": 4151892068,
+            "checksum": 3174282190318022016
+          },
+          {
+            "workload_ns": 3860207553,
+            "process_ns": 3862779955,
+            "checksum": 3174282190318022016
+          },
+          {
+            "workload_ns": 3279368424,
+            "process_ns": 3283277724,
+            "checksum": 3174282190318022016
+          },
+          {
+            "workload_ns": 3270733854,
+            "process_ns": 3275085152,
+            "checksum": 3174282190318022016
+          }
+        ],
+        "indexed-off": [
+          {
+            "workload_ns": 3637900,
+            "process_ns": 8076000,
+            "checksum": 3174282190318022016
+          },
+          {
+            "workload_ns": 3749997,
+            "process_ns": 8001393,
+            "checksum": 3174282190318022016
+          },
+          {
+            "workload_ns": 3328798,
+            "process_ns": 7487496,
+            "checksum": 3174282190318022016
+          },
+          {
+            "workload_ns": 1762001,
+            "process_ns": 4581201,
+            "checksum": 3174282190318022016
+          },
+          {
+            "workload_ns": 1074000,
+            "process_ns": 3270600,
+            "checksum": 3174282190318022016
+          }
+        ]
+      },
+      "medians": {
+        "scan-off": {
+          "workload_ns": 3890266031,
+          "process_ns": 3893847029
+        },
+        "scan-flat": {
+          "workload_ns": 3968752402,
+          "process_ns": 3972792103
+        },
+        "scan-tree": {
+          "workload_ns": 3860207553,
+          "process_ns": 3862779955
+        },
+        "indexed-off": {
+          "workload_ns": 3328798,
+          "process_ns": 7487496
+        }
+      }
+    },
+    "wait": {
+      "rounds": 24,
+      "checksum": 10463002056765874192,
+      "runs": {
+        "scan-off": [
+          {
+            "workload_ns": 5598460355,
+            "process_ns": 5602345955,
+            "checksum": 10463002056765874192
+          },
+          {
+            "workload_ns": 5712329447,
+            "process_ns": 5716478248,
+            "checksum": 10463002056765874192
+          },
+          {
+            "workload_ns": 5722939979,
+            "process_ns": 5726199879,
+            "checksum": 10463002056765874192
+          },
+          {
+            "workload_ns": 5729464589,
+            "process_ns": 5732174788,
+            "checksum": 10463002056765874192
+          },
+          {
+            "workload_ns": 5766641676,
+            "process_ns": 5770734477,
+            "checksum": 10463002056765874192
+          }
+        ],
+        "scan-flat": [
+          {
+            "workload_ns": 5425082202,
+            "process_ns": 5430240402,
+            "checksum": 10463002056765874192
+          },
+          {
+            "workload_ns": 5895956711,
+            "process_ns": 5899822711,
+            "checksum": 10463002056765874192
+          },
+          {
+            "workload_ns": 5729758329,
+            "process_ns": 5734277327,
+            "checksum": 10463002056765874192
+          },
+          {
+            "workload_ns": 5704033158,
+            "process_ns": 5708254958,
+            "checksum": 10463002056765874192
+          },
+          {
+            "workload_ns": 5754083676,
+            "process_ns": 5756849676,
+            "checksum": 10463002056765874192
+          }
+        ],
+        "scan-tree": [
+          {
+            "workload_ns": 5696363963,
+            "process_ns": 5700428165,
+            "checksum": 10463002056765874192
+          },
+          {
+            "workload_ns": 5677134825,
+            "process_ns": 5681151128,
+            "checksum": 10463002056765874192
+          },
+          {
+            "workload_ns": 5615584401,
+            "process_ns": 5619840605,
+            "checksum": 10463002056765874192
+          },
+          {
+            "workload_ns": 5708694791,
+            "process_ns": 5712818791,
+            "checksum": 10463002056765874192
+          },
+          {
+            "workload_ns": 5784939970,
+            "process_ns": 5788720470,
+            "checksum": 10463002056765874192
+          }
+        ],
+        "indexed-off": [
+          {
+            "workload_ns": 3800277650,
+            "process_ns": 3803078255,
+            "checksum": 10463002056765874192
+          },
+          {
+            "workload_ns": 3813481572,
+            "process_ns": 3817503673,
+            "checksum": 10463002056765874192
+          },
+          {
+            "workload_ns": 3810340287,
+            "process_ns": 3813574488,
+            "checksum": 10463002056765874192
+          },
+          {
+            "workload_ns": 3801521967,
+            "process_ns": 3804265466,
+            "checksum": 10463002056765874192
+          },
+          {
+            "workload_ns": 3804358627,
+            "process_ns": 3808596827,
+            "checksum": 10463002056765874192
+          }
+        ]
+      },
+      "medians": {
+        "scan-off": {
+          "workload_ns": 5722939979,
+          "process_ns": 5726199879
+        },
+        "scan-flat": {
+          "workload_ns": 5729758329,
+          "process_ns": 5734277327
+        },
+        "scan-tree": {
+          "workload_ns": 5696363963,
+          "process_ns": 5700428165
+        },
+        "indexed-off": {
+          "workload_ns": 3804358627,
+          "process_ns": 3808596827
+        }
+      }
+    }
+  },
+  "path_lookup_ns_per_scope": {
+    "tree": {
+      "ordered": [
+        172.822,
+        167.053,
+        174.814,
+        169.13,
+        168.958
+      ],
+      "hashed": [
+        152.731,
+        151.054,
+        159.903,
+        150.017,
+        154.985
+      ]
+    },
+    "flat1": {
+      "ordered": [
+        90.1295,
+        87.8846,
+        119.295,
+        87.8657,
+        88.9949
+      ],
+      "hashed": [
+        87.8292,
+        88.9628,
+        90.1366,
+        87.0557,
+        88.3991
+      ]
+    },
+    "flat4": {
+      "ordered": [
+        323.603,
+        340.572,
+        331.107,
+        331.694,
+        340.449
+      ],
+      "hashed": [
+        324.479,
+        338.36,
+        333.078,
+        337.237,
+        322.756
+      ]
+    }
+  },
+  "native_runs": [
+    {
+      "tool": "gperftools",
+      "workload": "cpu",
+      "runs": [
+        {
+          "exit_code": 0,
+          "collector_s": 4.0601158790000085,
+          "report_s": 0.1916351220000081,
+          "workload_ns": 4050326078,
+          "checksum": 3174282190318022016,
+          "report_available": true
+        },
+        {
+          "exit_code": 0,
+          "collector_s": 3.8082306200000033,
+          "report_s": 0.16924521200000697,
+          "workload_ns": 3798863119,
+          "checksum": 3174282190318022016,
+          "report_available": true
+        },
+        {
+          "exit_code": 0,
+          "collector_s": 3.8033554520000052,
+          "report_s": 0.16970211100000654,
+          "workload_ns": 3795271852,
+          "checksum": 3174282190318022016,
+          "report_available": true
+        }
+      ],
+      "medians": {
+        "collector_s": 3.8082306200000033,
+        "report_s": 0.16970211100000654,
+        "workload_ns": 3798863119
+      }
+    },
+    {
+      "tool": "gperftools",
+      "workload": "wait",
+      "runs": [
+        {
+          "exit_code": 0,
+          "collector_s": 5.4784933320000135,
+          "report_s": 0.17058636099999092,
+          "workload_ns": 5470498932,
+          "checksum": 10463002056765874192,
+          "report_available": true
+        },
+        {
+          "exit_code": 0,
+          "collector_s": 5.234473823999991,
+          "report_s": 0.16835846999998694,
+          "workload_ns": 5226088926,
+          "checksum": 10463002056765874192,
+          "report_available": true
+        },
+        {
+          "exit_code": 0,
+          "collector_s": 5.222388701,
+          "report_s": 0.16998160600002166,
+          "workload_ns": 5213650601,
+          "checksum": 10463002056765874192,
+          "report_available": true
+        }
+      ],
+      "medians": {
+        "collector_s": 5.234473823999991,
+        "report_s": 0.16998160600002166,
+        "workload_ns": 5226088926
+      }
+    },
+    {
+      "tool": "gprofiler",
+      "workload": "cpu",
+      "runs": [
+        {
+          "exit_code": 0,
+          "collector_s": 9.771855062000014,
+          "report_s": null,
+          "workload_ns": 3884833044,
+          "checksum": 3174282190318022016,
+          "report_available": true
+        },
+        {
+          "exit_code": 0,
+          "collector_s": 9.79652682699998,
+          "report_s": null,
+          "workload_ns": 3856248475,
+          "checksum": 3174282190318022016,
+          "report_available": true
+        },
+        {
+          "exit_code": 0,
+          "collector_s": 9.770432260000007,
+          "report_s": null,
+          "workload_ns": 3883828004,
+          "checksum": 3174282190318022016,
+          "report_available": true
+        }
+      ],
+      "medians": {
+        "collector_s": 9.771855062000014,
+        "report_s": null,
+        "workload_ns": 3883828004
+      }
+    },
+    {
+      "tool": "gprofiler",
+      "workload": "wait",
+      "runs": [
+        {
+          "exit_code": 0,
+          "collector_s": 9.694664948000025,
+          "report_s": null,
+          "workload_ns": 5473247836,
+          "checksum": 10463002056765874192,
+          "report_available": true
+        },
+        {
+          "exit_code": 0,
+          "collector_s": 9.758576728000008,
+          "report_s": null,
+          "workload_ns": 5420396975,
+          "checksum": 10463002056765874192,
+          "report_available": true
+        },
+        {
+          "exit_code": 0,
+          "collector_s": 10.191171569999995,
+          "report_s": null,
+          "workload_ns": 5463846483,
+          "checksum": 10463002056765874192,
+          "report_available": true
+        }
+      ],
+      "medians": {
+        "collector_s": 9.758576728000008,
+        "report_s": null,
+        "workload_ns": 5463846483
+      }
+    },
+    {
+      "tool": "vtune",
+      "workload": "cpu",
+      "runs": [
+        {
+          "exit_code": 0,
+          "collector_s": 12.76087564400001,
+          "report_s": 2.2383301060000065,
+          "workload_ns": 3733942920,
+          "checksum": 3174282190318022016,
+          "report_available": true
+        },
+        {
+          "exit_code": 0,
+          "collector_s": 8.990843603000002,
+          "report_s": 2.3018778150000117,
+          "workload_ns": 3683375812,
+          "checksum": 3174282190318022016,
+          "report_available": true
+        },
+        {
+          "exit_code": 0,
+          "collector_s": 8.901774495999973,
+          "report_s": 2.27335968700001,
+          "workload_ns": 3819211980,
+          "checksum": 3174282190318022016,
+          "report_available": true
+        }
+      ],
+      "medians": {
+        "collector_s": 8.990843603000002,
+        "report_s": 2.27335968700001,
+        "workload_ns": 3733942920
+      }
+    },
+    {
+      "tool": "vtune",
+      "workload": "wait",
+      "runs": [
+        {
+          "exit_code": 0,
+          "collector_s": 11.23419315800001,
+          "report_s": 2.1222965210000098,
+          "workload_ns": 5730350035,
+          "checksum": 10463002056765874192,
+          "report_available": true
+        },
+        {
+          "exit_code": 0,
+          "collector_s": 11.284097987999985,
+          "report_s": 2.5054048850000186,
+          "workload_ns": 5777901986,
+          "checksum": 10463002056765874192,
+          "report_available": true
+        },
+        {
+          "exit_code": 0,
+          "collector_s": 11.246625647999963,
+          "report_s": 2.0903275729999677,
+          "workload_ns": 5809041564,
+          "checksum": 10463002056765874192,
+          "report_available": true
+        }
+      ],
+      "medians": {
+        "collector_s": 11.246625647999963,
+        "report_s": 2.1222965210000098,
+        "workload_ns": 5777901986
+      }
+    }
+  ],
+  "cpu_samples": {
+    "gperftools-cpu-1": {
+      "total": 403,
+      "scan_batch": 403
+    },
+    "gperftools-cpu-2": {
+      "total": 379,
+      "scan_batch": 379
+    },
+    "gperftools-cpu-3": {
+      "total": 379,
+      "scan_batch": 379
+    },
+    "gperftools-wait-1": {
+      "total": 168,
+      "scan_batch": 167
+    },
+    "gperftools-wait-2": {
+      "total": 145,
+      "scan_batch": 142
+    },
+    "gperftools-wait-3": {
+      "total": 142,
+      "scan_batch": 141
+    },
+    "gprofiler-cpu-1": {
+      "total": 162,
+      "scan_batch": 162
+    },
+    "gprofiler-cpu-2": {
+      "total": 164,
+      "scan_batch": 164
+    },
+    "gprofiler-cpu-3": {
+      "total": 162,
+      "scan_batch": 162
+    },
+    "gprofiler-wait-1": {
+      "total": 48,
+      "scan_batch": 46
+    },
+    "gprofiler-wait-2": {
+      "total": 46,
+      "scan_batch": 45
+    },
+    "gprofiler-wait-3": {
+      "total": 48,
+      "scan_batch": 47
+    }
+  },
+  "agent": {
+    "model": "Qwen3-4B-Instruct-2507 Q4_K_M, llama.cpp b12864",
+    "versions": {
+      "codex": "0.171.0-alpha.13.2",
+      "claude": "2.1.332"
+    },
+    "snapshots": {
+      "cpu": {
+        "schema_version": 1,
+        "elapsed_ns": 4267188200,
+        "sites": [
+          {
+            "site_id": 1,
+            "name": "run_batches",
+            "file": "benchmarks/profile_case.cpp",
+            "line": 47,
+            "description": "",
+            "end_line": 0,
+            "calls": 1,
+            "active_calls": 0,
+            "recursive_calls": 0,
+            "wall_ns": 4267126400,
+            "active_wall_ns": 0,
+            "wall_percent": 99.9986,
+            "hotspot": true
+          },
+          {
+            "site_id": 2,
+            "name": "prepare_queries",
+            "file": "benchmarks/profile_case.cpp",
+            "line": 16,
+            "description": "",
+            "end_line": 0,
+            "calls": 1,
+            "active_calls": 0,
+            "recursive_calls": 0,
+            "wall_ns": 332000,
+            "active_wall_ns": 0,
+            "wall_percent": 0.0078,
+            "hotspot": false
+          },
+          {
+            "site_id": 3,
+            "name": "scan_batch",
+            "file": "benchmarks/profile_case.cpp",
+            "line": 27,
+            "description": "",
+            "end_line": 0,
+            "calls": 64,
+            "active_calls": 0,
+            "recursive_calls": 0,
+            "wall_ns": 4266423400,
+            "active_wall_ns": 0,
+            "wall_percent": 99.9821,
+            "hotspot": true
+          }
+        ],
+        "call_tree": {
+          "enabled": true,
+          "captured_ns": 4267126400,
+          "dropped_calls": 0,
+          "nodes": [
+            {
+              "id": 1,
+              "parent_id": 0,
+              "site_id": 1,
+              "name": "run_batches",
+              "file": "benchmarks/profile_case.cpp",
+              "line": 47,
+              "description": "",
+              "calls": 1,
+              "inclusive_ns": 4267126400,
+              "self_ns": 371000,
+              "hint": "inspect_children"
+            },
+            {
+              "id": 2,
+              "parent_id": 1,
+              "site_id": 2,
+              "name": "prepare_queries",
+              "file": "benchmarks/profile_case.cpp",
+              "line": 16,
+              "description": "",
+              "calls": 1,
+              "inclusive_ns": 332000,
+              "self_ns": 332000,
+              "hint": null
+            },
+            {
+              "id": 3,
+              "parent_id": 1,
+              "site_id": 3,
+              "name": "scan_batch",
+              "file": "benchmarks/profile_case.cpp",
+              "line": 27,
+              "description": "",
+              "calls": 64,
+              "inclusive_ns": 4266423400,
+              "self_ns": 4266423400,
+              "hint": "split_scope"
+            }
+          ]
+        }
+      },
+      "wait": {
+        "schema_version": 1,
+        "elapsed_ns": 5696411463,
+        "sites": [
+          {
+            "site_id": 1,
+            "name": "run_batches",
+            "file": "benchmarks/profile_case.cpp",
+            "line": 47,
+            "description": "",
+            "end_line": 0,
+            "calls": 1,
+            "active_calls": 0,
+            "recursive_calls": 0,
+            "wall_ns": 5696356063,
+            "active_wall_ns": 0,
+            "wall_percent": 99.999,
+            "hotspot": true
+          },
+          {
+            "site_id": 2,
+            "name": "prepare_queries",
+            "file": "benchmarks/profile_case.cpp",
+            "line": 16,
+            "description": "",
+            "end_line": 0,
+            "calls": 1,
+            "active_calls": 0,
+            "recursive_calls": 0,
+            "wall_ns": 143600,
+            "active_wall_ns": 0,
+            "wall_percent": 0.0025,
+            "hotspot": false
+          },
+          {
+            "site_id": 3,
+            "name": "await_batch",
+            "file": "benchmarks/profile_case.cpp",
+            "line": 42,
+            "description": "",
+            "end_line": 0,
+            "calls": 1200,
+            "active_calls": 0,
+            "recursive_calls": 0,
+            "wall_ns": 3789886342,
+            "active_wall_ns": 0,
+            "wall_percent": 66.5311,
+            "hotspot": true
+          },
+          {
+            "site_id": 4,
+            "name": "scan_batch",
+            "file": "benchmarks/profile_case.cpp",
+            "line": 27,
+            "description": "",
+            "end_line": 0,
+            "calls": 24,
+            "active_calls": 0,
+            "recursive_calls": 0,
+            "wall_ns": 1904959318,
+            "active_wall_ns": 0,
+            "wall_percent": 33.4414,
+            "hotspot": true
+          }
+        ],
+        "call_tree": {
+          "enabled": true,
+          "captured_ns": 5696356063,
+          "dropped_calls": 0,
+          "nodes": [
+            {
+              "id": 1,
+              "parent_id": 0,
+              "site_id": 1,
+              "name": "run_batches",
+              "file": "benchmarks/profile_case.cpp",
+              "line": 47,
+              "description": "",
+              "calls": 1,
+              "inclusive_ns": 5696356063,
+              "self_ns": 1366803,
+              "hint": "inspect_children"
+            },
+            {
+              "id": 2,
+              "parent_id": 1,
+              "site_id": 2,
+              "name": "prepare_queries",
+              "file": "benchmarks/profile_case.cpp",
+              "line": 16,
+              "description": "",
+              "calls": 1,
+              "inclusive_ns": 143600,
+              "self_ns": 143600,
+              "hint": null
+            },
+            {
+              "id": 3,
+              "parent_id": 1,
+              "site_id": 3,
+              "name": "await_batch",
+              "file": "benchmarks/profile_case.cpp",
+              "line": 42,
+              "description": "",
+              "calls": 1200,
+              "inclusive_ns": 3789886342,
+              "self_ns": 3789886342,
+              "hint": "split_scope"
+            },
+            {
+              "id": 4,
+              "parent_id": 1,
+              "site_id": 4,
+              "name": "scan_batch",
+              "file": "benchmarks/profile_case.cpp",
+              "line": 27,
+              "description": "",
+              "calls": 24,
+              "inclusive_ns": 1904959318,
+              "self_ns": 1904959318,
+              "hint": "split_scope"
+            }
+          ]
+        }
+      }
+    },
+    "runs": [
+      {
+        "harness": "codex",
+        "workload": "cpu",
+        "trial": 1,
+        "seconds": 162.06285690004006,
+        "answer": {
+          "top_site": "scan_batch",
+          "self_ns": 4266423400,
+          "next_step": "Measure the performance of a single `scan_batch` call by isolating it in a minimal test case and compare it with the current implementation to validate whether it is the actual bottleneck."
+        },
+        "strict_json": false,
+        "top1_correct": true,
+        "evidence_correct": true
+      },
+      {
+        "harness": "claude",
+        "workload": "cpu",
+        "trial": 1,
+        "seconds": 27.368237000191584,
+        "answer": {
+          "top_site": "scan_batch",
+          "self_ns": 4266423400,
+          "next_step": "Split the 'scan_batch' scope to identify which internal operation is consuming the majority of the self time, particularly focusing on the loop body or data processing logic."
+        },
+        "strict_json": true,
+        "top1_correct": true,
+        "evidence_correct": true
+      },
+      {
+        "harness": "codex",
+        "workload": "wait",
+        "trial": 1,
+        "seconds": 129.7138933998067,
+        "answer": {
+          "top_site": "run_batches",
+          "self_ns": 1366803,
+          "next_step": "Inspect the call path of the identified function to see where time is being spent."
+        },
+        "strict_json": false,
+        "top1_correct": false,
+        "evidence_correct": false
+      },
+      {
+        "harness": "claude",
+        "workload": "wait",
+        "trial": 1,
+        "seconds": 17.789737600134686,
+        "answer": {
+          "top_site": "await_batch",
+          "self_ns": 3789886342,
+          "next_step": "Profile the internal operations within the await_batch function by splitting the scope to identify which sub-operation is consuming the most time."
+        },
+        "strict_json": true,
+        "top1_correct": true,
+        "evidence_correct": true
+      },
+      {
+        "harness": "claude",
+        "workload": "cpu",
+        "trial": 2,
+        "seconds": 14.508344499859959,
+        "answer": {
+          "top_site": "scan_batch",
+          "self_ns": 4266423400,
+          "next_step": "Split the scan_batch scope to identify internal operations and measure individual sub-components to isolate the performance bottleneck."
+        },
+        "strict_json": true,
+        "top1_correct": true,
+        "evidence_correct": true
+      },
+      {
+        "harness": "codex",
+        "workload": "cpu",
+        "trial": 2,
+        "seconds": 111.1838239999488,
+        "answer": {
+          "top_site": "scan_batch",
+          "self_ns": 4266423400,
+          "next_step": "Inspect the child scope of the identified hotspot to determine if there are internal operations that can be optimized or if further breakdown is needed."
+        },
+        "strict_json": true,
+        "top1_correct": true,
+        "evidence_correct": true
+      },
+      {
+        "harness": "claude",
+        "workload": "wait",
+        "trial": 2,
+        "seconds": 11.51478930003941,
+        "answer": {
+          "top_site": "await_batch",
+          "self_ns": 3789886342,
+          "next_step": "Split the 'await_batch' scope to identify internal operations and measure the time taken by individual steps, such as network I/O or blocking calls, to determine if any sub-operation is contributing significantly to the wall time."
+        },
+        "strict_json": true,
+        "top1_correct": true,
+        "evidence_correct": true
+      },
+      {
+        "harness": "codex",
+        "workload": "wait",
+        "trial": 2,
+        "seconds": 111.81129440013319,
+        "answer": {
+          "top_site": "run_batches",
+          "self_ns": 1366803,
+          "next_step": "Profile the await_batch function in isolation to investigate I/O or wait operations that may be causing the delay."
+        },
+        "strict_json": false,
+        "top1_correct": false,
+        "evidence_correct": false
+      },
+      {
+        "harness": "codex",
+        "workload": "cpu",
+        "trial": 3,
+        "seconds": 103.98921480006538,
+        "answer": {
+          "top_site": "scan_batch",
+          "self_ns": 4266423400,
+          "next_step": "Split the scan_batch scope to identify internal operations and their timing."
+        },
+        "strict_json": false,
+        "top1_correct": true,
+        "evidence_correct": true
+      },
+      {
+        "harness": "claude",
+        "workload": "cpu",
+        "trial": 3,
+        "seconds": 12.217907800106332,
+        "answer": {
+          "top_site": "scan_batch",
+          "self_ns": 4266423400,
+          "next_step": "Split the scan_batch scope to identify which sub-operation within it is consuming the majority of the time, especially focusing on any loops or data access patterns that may be causing high overhead."
+        },
+        "strict_json": true,
+        "top1_correct": true,
+        "evidence_correct": true
+      },
+      {
+        "harness": "codex",
+        "workload": "wait",
+        "trial": 3,
+        "seconds": 113.61689089983702,
+        "answer": {
+          "top_site": "run_batches",
+          "self_ns": 1366803,
+          "next_step": "Split the 'await_batch' scope to analyze its internal operations and identify specific timing bottlenecks within that function."
+        },
+        "strict_json": false,
+        "top1_correct": false,
+        "evidence_correct": false
+      },
+      {
+        "harness": "claude",
+        "workload": "wait",
+        "trial": 3,
+        "seconds": 10.704799700062722,
+        "answer": {
+          "top_site": "await_batch",
+          "self_ns": 3789886342,
+          "next_step": "Split the 'await_batch' scope to isolate and profile the internal operations that take the majority of its time, particularly focusing on I/O or blocking operations that may be causing the bottleneck."
+        },
+        "strict_json": true,
+        "top1_correct": true,
+        "evidence_correct": true
+      }
+    ]
+  },
+  "vtune_software_hotspots": {
+    "vtune-cpu-1": {
+      "function": "scan_batch",
+      "cpu_s": 3.022226,
+      "source": "profile_case.cpp"
+    },
+    "vtune-cpu-2": {
+      "function": "scan_batch",
+      "cpu_s": 2.651322,
+      "source": "profile_case.cpp"
+    },
+    "vtune-cpu-3": {
+      "function": "scan_batch",
+      "cpu_s": 3.008226,
+      "source": "profile_case.cpp"
+    },
+    "vtune-wait-1": {
+      "function": "scan_batch",
+      "cpu_s": 1.515898,
+      "source": "profile_case.cpp"
+    },
+    "vtune-wait-2": {
+      "function": "scan_batch",
+      "cpu_s": 1.568345,
+      "source": "profile_case.cpp"
+    },
+    "vtune-wait-3": {
+      "function": "scan_batch",
+      "cpu_s": 1.558842,
+      "source": "profile_case.cpp"
+    }
+  },
+  "indexed_snapshots": {
+    "cpu": {
+      "schema_version": 1,
+      "elapsed_ns": 3373000,
+      "sites": [
+        {
+          "site_id": 1,
+          "name": "run_batches",
+          "file": "benchmarks/profile_case.cpp",
+          "line": 47,
+          "description": "",
+          "end_line": 0,
+          "calls": 1,
+          "active_calls": 0,
+          "recursive_calls": 0,
+          "wall_ns": 3328600,
+          "active_wall_ns": 0,
+          "wall_percent": 98.6837,
+          "hotspot": true
+        },
+        {
+          "site_id": 2,
+          "name": "prepare_queries",
+          "file": "benchmarks/profile_case.cpp",
+          "line": 16,
+          "description": "",
+          "end_line": 0,
+          "calls": 1,
+          "active_calls": 0,
+          "recursive_calls": 0,
+          "wall_ns": 357300,
+          "active_wall_ns": 0,
+          "wall_percent": 10.5929,
+          "hotspot": false
+        },
+        {
+          "site_id": 3,
+          "name": "index_batch",
+          "file": "benchmarks/profile_case.cpp",
+          "line": 35,
+          "description": "",
+          "end_line": 0,
+          "calls": 64,
+          "active_calls": 0,
+          "recursive_calls": 0,
+          "wall_ns": 2582200,
+          "active_wall_ns": 0,
+          "wall_percent": 76.555,
+          "hotspot": true
+        }
+      ],
+      "call_tree": {
+        "enabled": true,
+        "captured_ns": 3328600,
+        "dropped_calls": 0,
+        "nodes": [
+          {
+            "id": 1,
+            "parent_id": 0,
+            "site_id": 1,
+            "name": "run_batches",
+            "file": "benchmarks/profile_case.cpp",
+            "line": 47,
+            "description": "",
+            "calls": 1,
+            "inclusive_ns": 3328600,
+            "self_ns": 389100,
+            "hint": "inspect_children"
+          },
+          {
+            "id": 2,
+            "parent_id": 1,
+            "site_id": 2,
+            "name": "prepare_queries",
+            "file": "benchmarks/profile_case.cpp",
+            "line": 16,
+            "description": "",
+            "calls": 1,
+            "inclusive_ns": 357300,
+            "self_ns": 357300,
+            "hint": null
+          },
+          {
+            "id": 3,
+            "parent_id": 1,
+            "site_id": 3,
+            "name": "index_batch",
+            "file": "benchmarks/profile_case.cpp",
+            "line": 35,
+            "description": "",
+            "calls": 64,
+            "inclusive_ns": 2582200,
+            "self_ns": 2582200,
+            "hint": "split_scope"
+          }
+        ]
+      }
+    },
+    "wait": {
+      "schema_version": 1,
+      "elapsed_ns": 3814796100,
+      "sites": [
+        {
+          "site_id": 1,
+          "name": "run_batches",
+          "file": "benchmarks/profile_case.cpp",
+          "line": 47,
+          "description": "",
+          "end_line": 0,
+          "calls": 1,
+          "active_calls": 0,
+          "recursive_calls": 0,
+          "wall_ns": 3814686700,
+          "active_wall_ns": 0,
+          "wall_percent": 99.9971,
+          "hotspot": true
+        },
+        {
+          "site_id": 2,
+          "name": "prepare_queries",
+          "file": "benchmarks/profile_case.cpp",
+          "line": 16,
+          "description": "",
+          "end_line": 0,
+          "calls": 1,
+          "active_calls": 0,
+          "recursive_calls": 0,
+          "wall_ns": 272200,
+          "active_wall_ns": 0,
+          "wall_percent": 0.0071,
+          "hotspot": false
+        },
+        {
+          "site_id": 3,
+          "name": "await_batch",
+          "file": "benchmarks/profile_case.cpp",
+          "line": 42,
+          "description": "",
+          "end_line": 0,
+          "calls": 1200,
+          "active_calls": 0,
+          "recursive_calls": 0,
+          "wall_ns": 3811350100,
+          "active_wall_ns": 0,
+          "wall_percent": 99.9097,
+          "hotspot": true
+        },
+        {
+          "site_id": 4,
+          "name": "index_batch",
+          "file": "benchmarks/profile_case.cpp",
+          "line": 35,
+          "description": "",
+          "end_line": 0,
+          "calls": 24,
+          "active_calls": 0,
+          "recursive_calls": 0,
+          "wall_ns": 1245600,
+          "active_wall_ns": 0,
+          "wall_percent": 0.0327,
+          "hotspot": false
+        }
+      ],
+      "call_tree": {
+        "enabled": true,
+        "captured_ns": 3814686700,
+        "dropped_calls": 0,
+        "nodes": [
+          {
+            "id": 1,
+            "parent_id": 0,
+            "site_id": 1,
+            "name": "run_batches",
+            "file": "benchmarks/profile_case.cpp",
+            "line": 47,
+            "description": "",
+            "calls": 1,
+            "inclusive_ns": 3814686700,
+            "self_ns": 1818800,
+            "hint": "inspect_children"
+          },
+          {
+            "id": 2,
+            "parent_id": 1,
+            "site_id": 2,
+            "name": "prepare_queries",
+            "file": "benchmarks/profile_case.cpp",
+            "line": 16,
+            "description": "",
+            "calls": 1,
+            "inclusive_ns": 272200,
+            "self_ns": 272200,
+            "hint": null
+          },
+          {
+            "id": 3,
+            "parent_id": 1,
+            "site_id": 3,
+            "name": "await_batch",
+            "file": "benchmarks/profile_case.cpp",
+            "line": 42,
+            "description": "",
+            "calls": 1200,
+            "inclusive_ns": 3811350100,
+            "self_ns": 3811350100,
+            "hint": "split_scope"
+          },
+          {
+            "id": 4,
+            "parent_id": 1,
+            "site_id": 4,
+            "name": "index_batch",
+            "file": "benchmarks/profile_case.cpp",
+            "line": 35,
+            "description": "",
+            "calls": 24,
+            "inclusive_ns": 1245600,
+            "self_ns": 1245600,
+            "hint": null
+          }
+        ]
+      }
+    }
+  }
+}

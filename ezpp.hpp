@@ -8,26 +8,38 @@
  */
 #pragma once
 
-#include <typeinfo>
-#include <string>
-#include <map>
-#include <vector>
 #include <algorithm>
-#include <ctime>
-
-#include <stdexcept>
-#include <memory>
-#include <cstring>
-#include <cassert>
+#include <atomic>
+#include <chrono>
+#include <cstdint>
 #include <cstdio>
+#include <ctime>
+#include <functional>
+#include <iomanip>
+#include <istream>
+#include <locale>
+#include <memory>
+#include <mutex>
+#include <sstream>
+#include <string>
+#include <typeinfo>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
-#ifdef _MSC_VER
-  #include <intrin.h>
-  #define LIKELY(x)                   (x)
-  #define UNLIKELY(x)                 (x)
+#if defined(_WIN32)
+  #include <windows.h>
+#elif defined(__linux__)
+  #if defined(__x86_64__)
+    #include <condition_variable>
+    #include <emmintrin.h>
+  #endif
+  #include <sys/syscall.h>
+  #include <unistd.h>
+#elif defined(__APPLE__)
+  #include <pthread.h>
 #else
-  #define LIKELY(x)                   (__builtin_expect((x), 1))
-  #define UNLIKELY(x)                 (__builtin_expect((x), 0))
+  #include <thread>
 #endif
 
 #define EZPP_NODE_MAX                 512
@@ -38,27 +50,16 @@
 #define EZPP_PRINT()                  ::ezpp::inst().print()
 #define EZPP_SAVE(file)               ::ezpp::inst().save(file)
 #define EZPP_CLEAR()                  ::ezpp::inst().clear()
-#define EZPP_ENABLED()                ::ezpp::inst().enabled()
-
-#ifdef _WIN32
-  #define int64_t __int64
-  #define PRId64 "I64d"
-  #include <windows.h>
-  #define EZPP_THREAD_ID              (size_t)GetCurrentThreadId()
-#else
-  #include <inttypes.h>
-  #include <unistd.h>
-  #include <sys/syscall.h>
-  #define EZPP_THREAD_ID              (size_t)syscall(SYS_gettid)
-#endif
-
-//////////////////////////////////////////////////////////////////////////
+#define EZPP_ENABLED()                ::ezpp::detail::enabled_flag().load(std::memory_order_relaxed)
 
 #define EZPP_OPT_SAVE_IN_DTOR         0x80
 
 #define EZPP_OPT_SORT_BY_NAME         0x40
 #define EZPP_OPT_SORT_BY_CALL         0x20
 #define EZPP_OPT_SORT_BY_COST         0x10
+
+#define EZPP_OPT_CALL_TREE            0x08
+#define EZPP_OPT_QUIET                0x04
 
 #define EZPP_OPT_FORCE_ENABLE         0x02
 #define EZPP_OPT_FORCE_DISABLE        0x01
@@ -91,8 +92,8 @@
 
 //////////////////////////////////////////////////////////////////////////
 
-#define EZPP_CLS_REGISTER()           _EZPP_CLS_REGISTER_BASE()
-#define EZPP_CLS_INIT()               _EZPP_CLS_INIT_BASE(, 0, "")
+#define EZPP_CLS_REGISTER()           _EZPP_CLS_REGISTER_BASE(plain)
+#define EZPP_CLS_INIT()               _EZPP_CLS_INIT_BASE(plain, 0, "")
 
 #define EZPP_CLS_REGISTER_EX()        _EZPP_CLS_REGISTER_BASE(ex_)
 #define EZPP_CLS_INIT_EX(desc)        _EZPP_CLS_INIT_BASE(ex_, 0, desc)
@@ -126,1095 +127,852 @@
 
 //////////////////////////////////////////////////////////////////////////
 
-#if __cplusplus >= 201103L || _MSC_VER >= 1700
-  #include <atomic>
-#else
-namespace std {
-
-  typedef enum memory_order {
-    memory_order_relaxed,
-    memory_order_consume,
-    memory_order_acquire,
-    memory_order_release,
-    memory_order_acq_rel,
-    memory_order_seq_cst
-  } memory_order;
-
-#ifdef _MSC_VER
-  template <typename T, size_t N = sizeof(T)>
-  struct interlocked {};
-
-  template <typename T>
-  struct interlocked<T, 4> {
-    static inline T incre(T volatile* x) {
-      return static_cast<T>(_InterlockedIncrement(reinterpret_cast<volatile long*>(x)));
-    }
-    static inline T decre(T volatile* x) {
-      return static_cast<T>(_InterlockedDecrement(reinterpret_cast<volatile long*>(x)));
-    }
-    static inline T add(T volatile* x, T delta) {
-      return static_cast<T>(_InterlockedExchangeAdd(reinterpret_cast<volatile long*>(x), delta));
-    }
-    static inline T compare_exchange(T volatile* x, const T new_val, const T expected_val) {
-      return static_cast<T>(
-        _InterlockedCompareExchange(reinterpret_cast<volatile long*>(x),
-          static_cast<const long>(new_val), static_cast<const long>(expected_val)));
-    }
-    static inline T exchange(T volatile* x, const T new_val) {
-      return static_cast<T>(
-        _InterlockedExchange(
-          reinterpret_cast<volatile long*>(x), static_cast<const long>(new_val)));
-    }
-  };
-
-  template <typename T>
-  struct interlocked<T, 8> {
-    static inline T incre(T volatile* x) {
-#ifdef WIN64
-      return static_cast<T>(_InterlockedIncrement64(reinterpret_cast<volatile __int64*>(x)));
-#else
-      return add(x, 1);
-#endif  // WIN64
-    }
-    static inline T decre(T volatile* x) {
-#ifdef WIN64
-      return static_cast<T>(_InterlockedDecrement64(reinterpret_cast<volatile __int64*>(x)));
-#else
-      return add(x, -1);
-#endif  // WIN64
-    }
-    static inline T add(T volatile* x, T delta) {
-#ifdef WIN64
-      return static_cast<T>(_InterlockedExchangeAdd64(reinterpret_cast<volatile __int64*>(x), delta));
-#else
-      __int64 old_val, new_val;
-      do {
-        old_val = static_cast<__int64>(*x);
-        new_val = old_val + static_cast<__int64>(delta);
-      } while (_InterlockedCompareExchange64(
-                 reinterpret_cast<volatile __int64*>(x), new_val, old_val) !=
-               old_val);
-      return static_cast<T>(new_val);
-#endif  // WIN64
-    }
-    static inline T compare_exchange(T volatile* x, const T new_val, const T expected_val) {
-      return static_cast<T>(
-        _InterlockedCompareExchange64(reinterpret_cast<volatile __int64*>(x), 
-          static_cast<const __int64>(new_val), static_cast<const __int64>(expected_val)));
-    }
-    static inline T exchange(T volatile* x, const T new_val) {
-#ifdef WIN64
-      return static_cast<T>(
-        _InterlockedExchange64(reinterpret_cast<volatile __int64*>(x),
-          static_cast<const __int64>(new_val)));
-#else
-      __int64 old_val;
-      do {
-        old_val = static_cast<__int64>(*x);
-      } while (_InterlockedCompareExchange64(
-                 reinterpret_cast<volatile __int64*>(x), new_val, old_val) !=
-               old_val);
-      return static_cast<T>(old_val);
-#endif  // WIN64
-    }
-  };
-
-#else
-
-  template<typename>
-  struct hash {};
-
-  template<>
-  struct hash<size_t> {
-    inline size_t operator()(size_t v) const { return v; }
-  };
-
-#endif
-
-  template <typename T>
-  class atomic {
-  public:
-    atomic() : value_(static_cast<T>(0)) {}
-    explicit atomic(const T value) : value_(value) {}
-
-    T operator++() {
-  #ifdef _MSC_VER
-      return interlocked<T>::incre(&value_);
-  #else
-      return __atomic_add_fetch(&value_, 1, __ATOMIC_SEQ_CST);
-  #endif
-    }
-
-    T operator++(int) {
-      T v = load(); ++(*this); return v;
-    }
-
-    T operator--() {
-  #ifdef _MSC_VER
-      return interlocked<T>::decre(&value_);
-  #else
-      return __atomic_sub_fetch(&value_, 1, __ATOMIC_SEQ_CST);
-  #endif
-    }
-
-    T operator+=(T v) {
-  #ifdef _MSC_VER
-      return interlocked<T>::add(&value_, v);
-  #else
-      return __atomic_add_fetch(&value_, v, __ATOMIC_SEQ_CST);
-  #endif
-    }
-
-    bool compare_exchange_strong(T& expected_val, T new_val, memory_order order = memory_order_seq_cst) {
-  #ifdef _MSC_VER
-      return expected_val == interlocked<T>::compare_exchange(&value_, new_val, expected_val);
-  #else
-      return __atomic_compare_exchange_n(&value_, &expected_val, new_val, 0, order, __ATOMIC_SEQ_CST);
-  #endif
-    }
-
-    void store(const T new_val, memory_order order = memory_order_seq_cst) {
-  #ifdef _MSC_VER
-      interlocked<T>::exchange(&value_, new_val);
-  #else
-      __atomic_store_n(&value_, new_val, order);
-  #endif
-    }
-
-    T load(memory_order order = memory_order_seq_cst) const {
-  #ifdef _MSC_VER
-      return interlocked<T>::add(const_cast<volatile T*>(&value_), 0);
-  #else
-      return __atomic_load_n(&value_, order);
-  #endif
-    }
-
-    T operator=(const T new_value) {
-      store(new_value);
-      return new_value;
-    }
-
-    operator T() const {
-      return load();
-    }
-
-  private:
-    volatile T value_;
-  };
-}
-#endif
+#define EZPP_THREAD_ID                (::ezpp::detail::thread_id())
+#define EZPP_SAVE_JSON(file)          ::ezpp::inst().save_json(file)
+#define EZPP_SAVE_FOLDED(file)        ::ezpp::inst().save_folded(file)
 
 namespace ezpp {
+  namespace detail {
+    typedef std::int64_t ticks;
 
-  #ifdef _WIN32
-    namespace detail {
-      LARGE_INTEGER init_freq()
-      {
-        LARGE_INTEGER freq;
-        QueryPerformanceFrequency(&freq);
-        return freq;
-      }
-    }
-    int64_t time_now()
-    {
-      static LARGE_INTEGER freq = detail::init_freq();
-      LARGE_INTEGER cnter;
-      QueryPerformanceCounter(&cnter);
-      return cnter.QuadPart / freq.QuadPart * 1000;
-    }
-  #else
-    #include <sys/time.h>
-    int64_t time_now()
-    {
-      timeval tv;
-      gettimeofday(&tv, 0);
-      return tv.tv_usec / 1000 + tv.tv_sec * 1000;
-    }
-  #endif
-
-  /*
-  * Copyright 2013-present Facebook, Inc.
-  *
-  * Licensed under the Apache License, Version 2.0 (the "License");
-  * you may not use this file except in compliance with the License.
-  * You may obtain a copy of the License at
-  *
-  *   http://www.apache.org/licenses/LICENSE-2.0
-  *
-  * Unless required by applicable law or agreed to in writing, software
-  * distributed under the License is distributed on an "AS IS" BASIS,
-  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-  * See the License for the specific language governing permissions and
-  * limitations under the License.
-  */
-  namespace folly {
-
-    size_t nextPowTwo(size_t v) {
-    #ifdef _MSC_VER
-      unsigned long x = 0;
-      _BitScanForward(&x, v - 1);
-    #else
-      int x = __builtin_clzll(v - 1);
-    #endif
-      return v ? (size_t(1) << (v - 1 ? (((sizeof(unsigned long long) << 3) - 1) ^ x) + 1 : 0)) : 1;
+    inline std::atomic<bool>& enabled_flag() {
+      static std::atomic<bool> value{false};
+      return value;
     }
 
-    template <
-      typename Key,
-      typename Value,
-      typename Hash = std::hash<Key>,
-      typename KeyEqual = std::equal_to<Key>,
-      template <typename> class Atom = std::atomic,
-      typename IndexType = size_t,
-      typename Allocator = std::allocator<char> >
+    inline std::atomic<bool>& running_flag() {
+      static std::atomic<bool> value{false};
+      return value;
+    }
 
-    struct AtomicUnorderedMap {
+    inline ticks now_ns() {
+      return std::chrono::duration_cast<std::chrono::nanoseconds>(
+        std::chrono::steady_clock::now().time_since_epoch()).count();
+    }
 
-    typedef Key key_type;
-    typedef Value mapped_type;
-    typedef std::pair<Key,Value> value_type;
-    typedef std::size_t size_type;
-    typedef std::ptrdiff_t difference_type;
-    typedef Hash hasher;
-    typedef KeyEqual key_equal;
-    typedef const value_type& const_reference;
+    inline size_t native_thread_id() {
+#if defined(_WIN32)
+      return GetCurrentThreadId();
+#elif defined(__linux__)
+      return static_cast<size_t>(syscall(SYS_gettid));
+#elif defined(__APPLE__)
+      std::uint64_t id = 0;
+      pthread_threadid_np(nullptr, &id);
+      return static_cast<size_t>(id);
+#else
+      return std::hash<std::thread::id>()(std::this_thread::get_id());
+#endif
+    }
 
-    typedef struct ConstIterator : public std::iterator<std::bidirectional_iterator_tag, value_type> {
-      ConstIterator(const AtomicUnorderedMap& owner, IndexType slot)
-        : owner_(owner)
-        , slot_(slot)
-      {}
+    inline size_t thread_id() {
+      static thread_local const size_t id = native_thread_id();
+      return id;
+    }
 
-      const value_type& operator*() const {
-        return owner_.slots_[slot_].keyValue();
-      }
+    struct totals {
+      ticks wall = 0;
+      ticks start = 0;
+      size_t calls = 0;
+      size_t active = 0;
+      size_t recursive = 0;
+      int end_line = 0;
+    };
 
-      const value_type* operator->() const {
-        return &owner_.slots_[slot_].keyValue();
-      }
+    struct context {
+      ticks wall = 0;
+      ticks start = 0;
+      size_t depth = 0;
+    };
 
-      // pre-increment
-      const ConstIterator& operator++() {
-        while (slot_ > 0) {
-          --slot_;
-          if (owner_.slots_[slot_].state() == LINKED) {
-            break;
-          }
+#if defined(__linux__) && defined(__x86_64__)
+    class site_mutex {
+    public:
+      void lock() {
+        if (try_acquire()) return;
+        // ponytail: spin briefly for short site updates, then block if the owner is delayed.
+        for (int spin = 0; spin != 32; ++spin) {
+          _mm_pause();
+          if (state_.load(std::memory_order_relaxed) == unlocked && try_acquire()) return;
         }
-        return *this;
+        std::unique_lock<std::mutex> lock(wait_mutex_);
+        while (state_.exchange(contended, std::memory_order_acquire) != unlocked)
+          ready_.wait(lock);
       }
 
-      // post-increment
-      ConstIterator operator++(int /* dummy */) {
-        ConstIterator prev = *this;
-        ++*this;
-        return prev;
-      }
-
-      bool operator==(const ConstIterator& rhs) const {
-        return slot_ == rhs.slot_;
-      }
-      bool operator!=(const ConstIterator& rhs) const {
-        return !(*this == rhs);
+      void unlock() noexcept {
+        if (state_.exchange(unlocked, std::memory_order_release) != contended) return;
+        // Hold the wait mutex so a waiter cannot miss the wake before it sleeps.
+        std::lock_guard<std::mutex> lock(wait_mutex_);
+        ready_.notify_one();
       }
 
     private:
-      const AtomicUnorderedMap& owner_;
-      IndexType slot_;
-    } const_iterator;
+      enum { unlocked, locked, contended };
+      std::atomic<int> state_{unlocked};
+      std::mutex wait_mutex_;
+      std::condition_variable ready_;
 
-    friend ConstIterator;
-
-    explicit AtomicUnorderedMap(size_t maxSize,
-                      float maxLoadFactor = 0.8f,
-                      const Allocator& alloc = Allocator())
-      : allocator_(alloc)
-    {
-      size_t capacity = size_t(maxSize / (maxLoadFactor > 1.0f ? 1.0f : maxLoadFactor) + 128);
-      size_t avail = size_t(1) << (8 * sizeof(IndexType) - 2);
-      if (capacity > avail && maxSize < avail) {
-        // we'll do our best
-        capacity = avail;
+      bool try_acquire() {
+        int expected = unlocked;
+        return state_.compare_exchange_strong(expected, locked, std::memory_order_acquire);
       }
-      if (capacity < maxSize || capacity > avail) {
-        throw std::invalid_argument(
-          "AtomicUnorderedMap capacity must fit in IndexType with 2 bits "
-          "left over");
-      }
+    };
+#else
+    using site_mutex = std::mutex;
+#endif
 
-      numSlots_ = capacity;
-      slotMask_ = nextPowTwo(capacity * 4) - 1;
-      mmapRequested_ = sizeof(Slot) * capacity;
-      slots_ = reinterpret_cast<Slot*>(allocator_.allocate(mmapRequested_));
-      memset(slots_, 0, mmapRequested_);
-      // mark the zero-th slot as in-use but not valid, since that happens
-      // to be our nil value
-      slots_[0].stateUpdate(EMPTY, CONSTRUCTING);
-    }
+    struct site {
+      const size_t id;
+      const unsigned char flags;
+      const std::string file;
+      const int line;
+      const std::string name;
+      std::string desc;
+      site_mutex mutex;
+      size_t generation = 0;
+      size_t holds = 0;
+      totals stats;
+      size_t first_id = 0;
+      context first;
+      std::unordered_map<size_t, context> others;
 
-    ~AtomicUnorderedMap() {
-      allocator_.deallocate(reinterpret_cast<char*>(slots_), mmapRequested_);
-    }
+      site(size_t id, unsigned char flags, const char* file, int line, const char* name)
+        : id(id), flags(flags), file(file), line(line), name(name) {}
 
-    template <typename Func, typename V>
-    std::pair<const_iterator, bool> findOrConstruct(const Key& key, Func func, const V* value) {
-      IndexType const slot = keyToSlotIdx(key);
-      IndexType prev = slots_[slot].headAndState_.load(std::memory_order_acquire);
-
-      IndexType existing = find(key, slot);
-      if (existing)
-        return std::make_pair(ConstIterator(*this, existing), false);
-
-      IndexType idx = allocateNear(slot);
-      // allocaion failed, return fake element
-      if (!idx)
-        return std::make_pair(ConstIterator(*this, idx), false);
-      new (&slots_[idx].keyValue().first) Key(key);
-      func(static_cast<void*>(&slots_[idx].keyValue().second), value);
-
-      while (true) {
-        slots_[idx].next_ = prev >> 2;
-
-        // we can merge the head update and the CONSTRUCTING -> LINKED update
-        // into a single CAS if slot == idx (which should happen often)
-        IndexType after = idx << 2;
-        if (slot == idx)
-          after += LINKED;
-        else
-          after += (prev & 3);
-
-        if (slots_[slot].headAndState_.compare_exchange_strong(prev, after)) {
-          // success
-          if (idx != slot)
-            slots_[idx].stateUpdate(CONSTRUCTING, LINKED);
-          return std::make_pair(ConstIterator(*this, idx), true);
-        }
-        // compare_exchange_strong updates its first arg on failure, so
-        // there is no need to reread prev
-
-        existing = find(key, slot);
-        if (existing) {
-          // our allocated key and value are no longer needed
-          slots_[idx].keyValue().first.~Key();
-          slots_[idx].keyValue().second.~Value();
-          slots_[idx].stateUpdate(CONSTRUCTING, EMPTY);
-
-          return std::make_pair(ConstIterator(*this, existing), false);
-        }
-      }
-    }
-
-    template <class K, class V>
-    std::pair<const_iterator,bool> insert(const K& key, const V& value) {
-      return findOrConstruct(key, &AtomicUnorderedMap::copyCtor<V>, &value);
-    }
-
-    const_iterator find(const Key& key) const {
-      return ConstIterator(*this, find(key, keyToSlotIdx(key)));
-    }
-
-    const_iterator cbegin() const {
-      IndexType slot = numSlots_ - 1;
-      while (slot > 0 && slots_[slot].state() != LINKED) {
-        --slot;
-      }
-      return ConstIterator(*this, slot);
-    }
-
-    const_iterator cend() const {
-      return ConstIterator(*this, 0);
-    }
-
-    // Add by orca.zhang@yahoo.com
-    void clear() {
-      for (size_t i = 1; i < numSlots_; ++i) {
-        slots_[i].~Slot();
-      }
-      memset(slots_, 0, mmapRequested_);
-      slots_[0].stateUpdate(EMPTY, CONSTRUCTING);
-    }
-
-    // Add by orca.zhang@yahoo.com
-    bool erase(const Key& key) const {
-      KeyEqual ke;
-      IndexType slot = keyToSlotIdx(key);
-      IndexType hs = slots_[slot].headAndState_.load(std::memory_order_acquire);
-      IndexType last_slot = 0;
-      for (IndexType idx = hs >> 2; idx != 0; idx = slots_[idx].next_) {
-        if (ke(key, slots_[idx].keyValue().first)) {
-          if (!last_slot)
-            slots_[slot].headAndState_ = (slots_[idx].next_ & (unsigned)-4) | (hs & 3);
-          else
-            slots_[last_slot].next_ = slots_[idx].next_;
-          slots_[idx].~Slot();
-          slots_[idx].stateUpdate(LINKED, EMPTY);
-          return true;
-        }
-        last_slot = idx;
-      }
-      return false;
-    }
-
-    private:
-      enum {
-        kMaxAllocationTries = 1000, // after this we throw
-      };
-
-      typedef IndexType BucketState;
-
-      enum {
-        EMPTY = 0,
-        CONSTRUCTING = 1,
-        LINKED = 2,
-      };
-
-      /// Lock-free insertion is easiest by prepending to collision chains.
-      /// A large chaining hash table takes two cache misses instead of
-      /// one, however.  Our solution is to colocate the bucket storage and
-      /// the head storage, so that even though we are traversing chains we
-      /// are likely to stay within the same cache line.  Just make sure to
-      /// traverse head before looking at any keys.  This strategy gives us
-      /// 32 bit pointers and fast iteration.
-      struct Slot {
-        /// The bottom two bits are the BucketState, the rest is the index
-        /// of the first bucket for the chain whose keys map to this slot.
-        /// When things are going well the head usually links to this slot,
-        /// but that doesn't always have to happen.
-        Atom<IndexType> headAndState_;
-
-        /// The next bucket in the chain
-        IndexType next_;
-
-        /// Key and Value
-        unsigned char raw_[sizeof(value_type)];
-
-        ~Slot() {
-          BucketState s = state();
-          assert(s == EMPTY || s == LINKED);
-          if (s == LINKED) {
-            keyValue().first.~Key();
-            keyValue().second.~Value();
-          }
-        }
-
-        BucketState state() const {
-          return BucketState(headAndState_.load(std::memory_order_acquire) & 3);
-        }
-
-        void stateUpdate(BucketState before, BucketState after) {
-          assert(state() == before);
-          headAndState_ += (after - before);
-        }
-
-        value_type& keyValue() {
-          assert(state() != EMPTY);
-          union {
-            unsigned char* p;
-            value_type* v;
-          } u;
-          u.p = raw_;
-          return *u.v;
-        }
-
-        const value_type& keyValue() const {
-          assert(state() != EMPTY);
-          union {
-            unsigned char* p;
-            value_type* v;
-          } u;
-          u.p = raw_;
-          return *u.v;
-        }
-
-      };
-
-      // We manually manage the slot memory so we can bypass initialization
-      // (by getting a zero-filled mmap chunk) and optionally destruction of
-      // the slots
-
-      size_t mmapRequested_;
-      size_t numSlots_;
-
-      /// tricky, see keyToSlodIdx
-      size_t slotMask_;
-
-      Allocator allocator_;
-      Slot* slots_;
-
-      IndexType keyToSlotIdx(const Key& key) const {
-        size_t h = hasher()(key);
-        h &= slotMask_;
-        while (h >= numSlots_) {
-          h -= numSlots_;
-        }
-        return h;
+      void reset() {
+        stats = totals();
+        holds = 0;
+        first = context();
+        others.clear();
       }
 
-      IndexType find(const Key& key, IndexType slot) const {
-        KeyEqual ke;
-        IndexType hs = slots_[slot].headAndState_.load(std::memory_order_acquire);
-        for (slot = hs >> 2; slot != 0; slot = slots_[slot].next_) {
-          if (ke(key, slots_[slot].keyValue().first)) {
-            return slot;
-          }
-        }
-        return 0;
+      context& for_context(size_t id) {
+        if (!stats.calls) first_id = id;
+        return first_id == id ? first : others[id];
       }
 
-      /// Allocates a slot and returns its index.  Tries to put it near
-      /// slots_[start].
-      IndexType allocateNear(IndexType start) {
-        for (IndexType tries = 0; tries < kMaxAllocationTries; ++tries) {
-          IndexType slot = allocationAttempt(start, tries);
-          IndexType prev = slots_[slot].headAndState_.load(std::memory_order_acquire);
-          if ((prev & 3) == EMPTY &&
-            slots_[slot].headAndState_.compare_exchange_strong(
-              prev, prev + CONSTRUCTING - EMPTY)) {
-            return slot;
-          }
-        }
-        return 0; // return fake element rather than throw exception to ignore overflow
-        // throw std::bad_alloc();
-      }
+      bool direct() const { return (flags & EZPP_NODE_DIRECT_OUTPUT) != 0; }
+      bool is_class() const { return (flags & EZPP_NODE_CLS) != 0; }
+    };
 
-      /// Returns the slot we should attempt to allocate after tries failed
-      /// tries, starting from the specified slot.  This is pulled out so we
-      /// can specialize it differently during deterministic testing
-      IndexType allocationAttempt(IndexType start, IndexType tries) const {
-        if (LIKELY(tries < 8 && start + tries < numSlots_)) {
-          return IndexType(start + tries);
+    struct row {
+      const site* source;
+      totals stats;
+      ticks open;
+      std::string desc;
+      std::vector<std::pair<size_t, ticks> > contexts;
+
+      row(const site& source, ticks now, bool include_contexts)
+        : source(&source), stats(source.stats), open(stats.active ? now - stats.start : 0),
+          desc(source.desc) {
+        if (include_contexts && stats.calls) {
+          contexts.emplace_back(source.first_id, source.first.wall);
+          for (const auto& entry : source.others)
+            contexts.emplace_back(entry.first, entry.second.wall);
+        }
+      }
+    };
+
+    struct tree_row {
+      size_t parent;
+      const site* source;
+      std::string desc;
+      size_t calls = 0;
+      ticks inclusive = 0;
+      ticks self = 0;
+
+      tree_row(size_t parent, const site* source) : parent(parent), source(source), desc(source->desc) {}
+    };
+
+    struct path_hash {
+      size_t operator()(const std::pair<size_t, size_t>& path) const {
+        return path.second ^ (path.first + 0x9e3779b9u + (path.second << 6) + (path.second >> 2));
+      }
+    };
+
+    inline void duration(std::ostream& out, ticks ns) {
+      const ticks seconds = ns / 1000000000;
+      const ticks hours = seconds / 3600;
+      const ticks minutes = seconds / 60 % 60;
+      if (hours) out << hours << (hours == 1 ? " hour, " : " hours, ");
+      if (minutes) out << minutes << (minutes == 1 ? " min, " : " mins, ");
+      const double rest = (ns % 60000000000LL) / 1000000000.0;
+      out << std::fixed << std::setprecision(2);
+      if (rest < 1) out << rest * 1000 << " ms";
+      else out << rest << (rest > 1 ? " secs" : " sec");
+    }
+
+    inline double percent(ticks wall, ticks elapsed) {
+      return elapsed > 0 ? 100.0 * wall / elapsed : 0.0;
+    }
+
+    inline bool hotspot(ticks wall, ticks elapsed) {
+      return elapsed > 0 && wall >= elapsed / 5 + (elapsed % 5 != 0);
+    }
+
+    inline void text_row(std::ostream& out, const row& value, ticks elapsed) {
+      const site& s = *value.source;
+      const totals& t = value.stats;
+      out << "[Name] " << s.name << " (" << s.file << ':' << s.line;
+      if (t.end_line) out << '~' << t.end_line;
+      out << ')';
+      if (!value.desc.empty()) out << " \"" << value.desc << '"';
+      out << "\r\n";
+      if (t.active) out << "Warning: unbalance detected! Mismatch or haven't ended yet!\r\n";
+      out << "[Time] ";
+      duration(out, t.wall);
+      if (t.active) {
+        out << " (+ ";
+        duration(out, value.open);
+        out << ')';
+      }
+      if (elapsed > 0) {
+        out << " [" << percent(t.wall, elapsed) << "% of elapsed]";
+        if (hotspot(t.wall, elapsed)) out << " [Hotspot]";
+      }
+      out << "\r\n";
+      ticks context_total = 0;
+      for (const auto& entry : value.contexts) {
+        if (s.is_class()) out << "    (Object : 0x" << std::hex << entry.first << std::dec << ") ";
+        else out << "    (Thread ID : " << entry.first << ") ";
+        if (value.contexts.size() > 1) duration(out, entry.second);
+        out << "\r\n";
+        context_total += entry.second;
+      }
+      if (value.contexts.size() > 1) {
+        out << "  [Avg] ";
+        duration(out, context_total / static_cast<ticks>(value.contexts.size()));
+        out << "\r\n  [Total] ";
+        duration(out, context_total);
+        out << "\r\n";
+      }
+      if (t.recursive) out << "[Recursive calls] " << t.recursive << "\r\n";
+      out << "[Call] " << t.calls << "\r\n\r\n";
+    }
+
+    inline bool write_file(const std::string& file, const std::string& data) {
+      if (file.empty() || file.find('\0') != std::string::npos) return false;
+#ifdef _MSC_VER
+      FILE* fp = nullptr;
+      if (::fopen_s(&fp, file.c_str(), "wb") != 0) return false;
+#else
+      FILE* fp = std::fopen(file.c_str(), "wb");
+      if (!fp) return false;
+#endif
+      const bool written = std::fwrite(data.data(), 1, data.size(), fp) == data.size();
+      return std::fclose(fp) == 0 && written;
+    }
+
+    inline void print_text(const std::string& data) {
+      if (!data.empty()) std::fwrite(data.data(), 1, data.size(), stdout);
+    }
+
+    inline size_t utf8_width(const std::string& value, size_t i) {
+      const unsigned char lead = value[i];
+      const size_t width = lead < 0xc2 ? 0 : lead < 0xe0 ? 2 : lead < 0xf0 ? 3 : lead < 0xf5 ? 4 : 0;
+      if (!width || width > value.size() - i) return 0;
+      const unsigned char second = value[i + 1];
+      if ((lead == 0xe0 && second < 0xa0) || (lead == 0xed && second >= 0xa0) ||
+          (lead == 0xf0 && second < 0x90) || (lead == 0xf4 && second >= 0x90)) return 0;
+      for (size_t j = 1; j < width; ++j)
+        if ((static_cast<unsigned char>(value[i + j]) & 0xc0) != 0x80) return 0;
+      return width;
+    }
+
+    inline void json_string(std::ostream& out, const std::string& value) {
+      const char hex[] = "0123456789abcdef";
+      out.put('"');
+      for (size_t i = 0; i < value.size(); ++i) {
+        const unsigned char c = value[i];
+        if (c == '"' || c == '\\') {
+          out.put('\\').put(static_cast<char>(c));
+        } else if (c >= 0x20 && c < 0x80) {
+          out.put(static_cast<char>(c));
+        } else if (const size_t width = c >= 0x80 ? utf8_width(value, i) : 0) {
+          out.write(value.data() + i, width);
+          i += width - 1;
         } else {
-          IndexType rv;
-          if (sizeof(IndexType) <= 4) {
-            rv = IndexType(rand() % numSlots_);
-          } else {
-            rv = IndexType(((int64_t(rand()) << 32) + rand()) % numSlots_);
-          }
-          assert(rv < numSlots_);
-          return rv;
+          out << "\\u00" << hex[c >> 4] << hex[c & 15];
         }
       }
+      out.put('"');
+    }
 
-      template<typename V>
-      static void copyCtor(void* raw, const V* v) {
-        assert(v);
-        new (raw) Value(*v);
+    inline void json_site(std::ostream& out, const site& s, const std::string& desc) {
+      out << "\"site_id\":" << s.id << ",\"name\":";
+      json_string(out, s.name);
+      out << ",\"file\":";
+      json_string(out, s.file);
+      out << ",\"line\":" << s.line << ",\"description\":";
+      json_string(out, desc);
+    }
+
+    inline void folded_label(std::ostream& out, const site& s) {
+      const std::string value = s.name + " (" + s.file + ':' + std::to_string(s.line) + ')';
+      const char hex[] = "0123456789abcdef";
+      for (const unsigned char c : value) {
+        if (c == ';' || c == '%' || c < 0x20 || c == 0x7f)
+          out << '%' << hex[c >> 4] << hex[c & 15];
+        else out.put(static_cast<char>(c));
       }
-    };
-
-    /// MutableAtom is a tiny wrapper than gives you the option of atomically
-    /// updating values inserted into an AtomicUnorderedMap<K,
-    /// MutableAtom<V>>.  This relies on AtomicUnorderedMap's guarantee
-    /// that it doesn't move values.
-    template <typename T, template <typename> class Atom = std::atomic>
-    struct MutableAtom {
-      mutable Atom<T> data;
-      explicit MutableAtom(const T& init) : data(init) {}
-    };
-
-    /// MutableData is a tiny wrapper than gives you the option of using an
-    /// external concurrency control mechanism to updating values inserted
-    /// into an AtomicUnorderedMap.
-    template <typename T>
-    struct MutableData {
-      mutable T data;
-      explicit MutableData(const T& init) : data(init) {}
-    };
-
-  } // namespace folly
-
-  class node {
-  public:
-    friend class ezpp;
-
-    inline const std::string& name() const { return _name; }
-    inline int64_t callCnt() const         { return _callCnt; }
-    inline int64_t costTime() const        { return _totalCost; }
-    inline bool checkInUse()               { return _totalRefCnt > 0; }
-    inline void setReleaseUntilEnd()       { _releaseUntilEnd = true; }
-    inline void endLine(int endLine)       { _endLine = endLine; }
-
-    void begin(size_t c12n);
-    void call(size_t c12n);
-    void end(size_t c12n);
-
-    void output(FILE* fp);
-
-    void setDesc(const char* file, int line, const std::string& name, const std::string& ext) {
-      _file = file; _line = line; _name = name; _ext = ext;
     }
 
-  protected:
-    static inline void atomic_init(void* raw, const folly::MutableAtom<int64_t>*) {
-      *(int64_t*)raw = 0;
+    class scope;
+  }
+
+  inline std::int64_t time_now() { return detail::now_ns() / 1000000; }
+
+  // Give each coroutine its own context and serialize its resume/destroy calls.
+  class coroutine_context {
+  public:
+    coroutine_context() = default;
+    coroutine_context(const coroutine_context&) = delete;
+    coroutine_context& operator=(const coroutine_context&) = delete;
+
+    template<class Handle>
+    void resume(Handle handle) {
+      binding attached(*this);
+      handle.resume();
     }
 
-    size_t _id;
-
-    typedef folly::AtomicUnorderedMap<size_t, folly::MutableAtom<int64_t> > time_map;
-    time_map _beginMap;
-    time_map _costMap;
-    time_map _refMap;
-
-    std::atomic<int64_t> _start;
-    std::atomic<int64_t> _totalCost;
-    std::atomic<int64_t> _callCnt;
-    std::atomic<int64_t> _totalRefCnt;
-
-    unsigned char _flags;
-    bool _releaseUntilEnd;
-
-    const char* _file;
-    int         _line;
-    int         _endLine;
-    std::string _name; // __FUNCTION__ \ typeid(*this).name()
-    std::string _ext;
+    template<class Handle>
+    void destroy(Handle handle) {
+      binding attached(*this);
+      handle.destroy();
+    }
 
   private:
-    explicit node(size_t id, size_t c12n, unsigned char flags);
-  };
+    friend class detail::scope;
 
-  class node_aux {
-  public:
-    node_aux(node *n = 0, size_t c12n = 0) : _n(n), _c12n(c12n) {}
-    inline void set(node *n, size_t c12n) { _n = n; _c12n = c12n; }
-    ~node_aux() { if (_n) _n->end(_c12n); }
+    static coroutine_context*& current() {
+      static thread_local coroutine_context* context = nullptr;
+      return context;
+    }
 
-  private:
-    node *_n;
-	size_t _c12n;
+    struct binding {
+      coroutine_context* previous = current();
+      explicit binding(coroutine_context& context) { current() = &context; }
+      ~binding() { current() = previous; }
+    };
+
+    detail::scope* trace_ = nullptr;
+    detail::scope* active_ = nullptr;
   };
 
   class ezpp {
   public:
-    static node* create(size_t id, size_t c12n, unsigned char flags, const char* file, int line, const std::string& name, const std::string& ext);
-    static void release(const std::pair<size_t, folly::MutableData<node*> >& node_pair);
+    bool enabled() const { return EZPP_ENABLED(); }
 
-    void addOption(unsigned char optModify);
-    void removeOption(unsigned char optModify);
-
-    inline void setOutputFileName(const std::string &file) { _file = file; }
-    std::string getOutputFileName();
-
-    void print();
-    void save(const std::string& file = "");
-    void clear();
-    inline bool enabled() { return _enabled; }
-
-    static size_t gen_id() {
-      static std::atomic<size_t> id(0);
-      return ++id;
+    void addOption(unsigned char option) {
+      std::lock_guard<std::mutex> lock(mutex_);
+      if (option & EZPP_OPT_SORT) options_ &= ~EZPP_OPT_SORT;
+      options_ |= option & (EZPP_OPT_SORT | EZPP_OPT_SAVE_IN_DTOR | EZPP_OPT_QUIET);
+      if (option & EZPP_OPT_CALL_TREE) tracing_.store(true, std::memory_order_relaxed);
+      if (option & EZPP_OPT_FORCE_ENABLE) set_enabled(true);
+      if (option & EZPP_OPT_FORCE_DISABLE) set_enabled(false);
     }
 
-  protected:
-    ezpp(int/* dummy */);
-    ~ezpp();
+    void removeOption(unsigned char option) {
+      std::lock_guard<std::mutex> lock(mutex_);
+      options_ &= ~option;
+      if (option & EZPP_OPT_CALL_TREE) tracing_.store(false, std::memory_order_relaxed);
+      if ((option & EZPP_OPT_FORCE_DISABLE) && !enabled()) set_enabled(true);
+      if ((option & EZPP_OPT_FORCE_ENABLE) && enabled()) set_enabled(false);
+    }
 
-  protected:
-    friend class node;
+    void setOutputFileName(const std::string& file) {
+      std::lock_guard<std::mutex> lock(mutex_);
+      file_ = file;
+    }
+
+    std::string getOutputFileName() {
+      std::lock_guard<std::mutex> lock(mutex_);
+      return file_.empty() ? "ezpp.log" : file_;
+    }
+
+    void clear() {
+      std::lock_guard<std::mutex> lock(mutex_);
+      begin_ = detail::now_ns();
+      tree_.clear();
+      paths_.clear();
+      dropped_ = 0;
+      const size_t generation = generation_.fetch_add(1, std::memory_order_relaxed) + 1;
+      for (const auto& s : sites_) {
+        std::lock_guard<detail::site_mutex> site_lock(s->mutex);
+        if (s->generation != generation) {
+          s->reset();
+          s->generation = generation;
+        }
+      }
+    }
+
+    void print() { detail::print_text(text_report()); }
+
+    void save(const std::string& file = "") {
+      detail::write_file(file.empty() ? getOutputFileName() : file, text_report());
+    }
+
+    std::string snapshot_json() {
+      const snapshot data = collect(false, true);
+      std::ostringstream out;
+      out.imbue(std::locale::classic());
+      out << "{\"schema_version\":1,\"elapsed_ns\":" << data.elapsed << ",\"sites\":[";
+      bool comma = false;
+      for (const auto& row : data.rows) {
+        if (comma) out << ',';
+        comma = true;
+        out << '{';
+        detail::json_site(out, *row.source, row.desc);
+        out << ",\"end_line\":" << row.stats.end_line
+            << ",\"calls\":" << row.stats.calls << ",\"active_calls\":" << row.stats.active
+            << ",\"recursive_calls\":" << row.stats.recursive << ",\"wall_ns\":" << row.stats.wall
+            << ",\"active_wall_ns\":" << row.open << ",\"wall_percent\":" << std::fixed
+            << std::setprecision(4) << detail::percent(row.stats.wall, data.elapsed)
+            << ",\"hotspot\":" << (detail::hotspot(row.stats.wall, data.elapsed) ? "true" : "false") << '}';
+      }
+      detail::ticks captured = 0;
+      for (const auto& row : data.tree) captured += row.self;
+      out << "],\"call_tree\":{\"enabled\":" << (data.tracing ? "true" : "false")
+          << ",\"captured_ns\":" << captured
+          << ",\"dropped_calls\":" << data.dropped << ",\"nodes\":[";
+      for (size_t i = 0; i < data.tree.size(); ++i) {
+        if (i) out << ',';
+        const auto& row = data.tree[i];
+        out << "{\"id\":" << i + 1 << ",\"parent_id\":" << row.parent << ',';
+        detail::json_site(out, *row.source, row.desc);
+        out << ",\"calls\":" << row.calls << ",\"inclusive_ns\":" << row.inclusive
+            << ",\"self_ns\":" << row.self << ",\"hint\":";
+        if (!data.dropped && detail::hotspot(row.inclusive, captured)) {
+          const bool mostly_self = row.self >= row.inclusive - row.self;
+          out << (mostly_self ? "\"split_scope\"" : "\"inspect_children\"");
+        } else {
+          out << "null";
+        }
+        out << '}';
+      }
+      out << "]}}\n";
+      return out.str();
+    }
+
+    std::string folded_stacks() {
+      const snapshot data = collect(false, true);
+      std::ostringstream out;
+      out.imbue(std::locale::classic());
+      std::vector<const detail::site*> path;
+      for (size_t i = 0; i < data.tree.size(); ++i) {
+        const auto& row = data.tree[i];
+        if (!row.self) continue;
+        path.clear();
+        for (size_t id = i + 1; id; id = data.tree[id - 1].parent)
+          path.push_back(data.tree[id - 1].source);
+        for (auto it = path.rbegin(); it != path.rend(); ++it) {
+          if (it != path.rbegin()) out << ';';
+          detail::folded_label(out, **it);
+        }
+        out << ' ' << row.self << '\n';
+      }
+      return out.str();
+    }
+
+    bool save_json(const std::string& file) {
+      return detail::write_file(file, snapshot_json());
+    }
+
+    bool save_folded(const std::string& file) {
+      return detail::write_file(file, folded_stacks());
+    }
+
+  private:
+    friend class detail::scope;
     friend ezpp& inst();
 
-    static int init() {
-      std::srand((unsigned int)time(0));
-      return 0;
+    struct snapshot {
+      std::vector<detail::row> rows;
+      std::vector<detail::tree_row> tree;
+      detail::ticks elapsed = 0;
+      size_t dropped = 0;
+      bool tracing = false;
+      unsigned char options = 0;
+    };
+
+    std::mutex mutex_;
+    std::vector<std::unique_ptr<detail::site> > sites_;
+    std::unordered_map<std::pair<size_t, size_t>, size_t, detail::path_hash> paths_;
+    std::vector<detail::tree_row> tree_;
+    std::atomic<size_t> generation_{1};
+    std::atomic<bool> tracing_{false};
+    size_t dropped_ = 0;
+    detail::ticks begin_ = 0;
+    unsigned char options_ = 0;
+    std::string file_;
+
+    ezpp() { detail::running_flag().store(true, std::memory_order_relaxed); }
+    ~ezpp() {
+      detail::running_flag().store(false, std::memory_order_relaxed);
+      const bool save_at_exit = detail::enabled_flag().exchange(false, std::memory_order_relaxed)
+        && (options_ & EZPP_OPT_SAVE_IN_DTOR);
+      if ((options_ & EZPP_OPT_QUIET) && !save_at_exit) return;
+      try {
+        const std::string report = text_report();
+        if (!(options_ & EZPP_OPT_QUIET)) detail::print_text(report);
+        if (save_at_exit) detail::write_file(getOutputFileName(), report);
+      } catch (...) {} // Reporting during shutdown cannot propagate exceptions.
     }
 
-    void removeDoNode(size_t id);
+    void set_enabled(bool value) {
+      if (value && !begin_) begin_ = detail::now_ns();
+      detail::enabled_flag().store(value, std::memory_order_relaxed);
+    }
 
-    void output(FILE* fp);
-    static void outputTime(FILE* fp, int64_t duration);
+    detail::site* register_site(std::atomic<detail::site*>& cache, unsigned char flags,
+                                const char* file, int line, const char* name) {
+      std::lock_guard<std::mutex> lock(mutex_);
+      if (auto* s = cache.load(std::memory_order_relaxed)) return s;
+      std::unique_ptr<detail::site> created(new detail::site(sites_.size() + 1, flags, file, line, name));
+      auto* s = created.get();
+      sites_.push_back(std::move(created));
+      cache.store(s, std::memory_order_release);
+      return s;
+    }
 
-    typedef folly::AtomicUnorderedMap<size_t, folly::MutableData<node*> > node_map;
+    snapshot collect(bool contexts, bool call_tree) {
+      std::lock_guard<std::mutex> lock(mutex_);
+      snapshot data;
+      const size_t generation = generation_.load(std::memory_order_relaxed);
+      for (const auto& s : sites_) {
+        if (s->direct()) continue;
+        std::lock_guard<detail::site_mutex> site_lock(s->mutex);
+        if (s->generation == generation && s->stats.calls)
+          data.rows.emplace_back(*s, s->stats.active ? detail::now_ns() : 0, contexts);
+      }
+      if (begin_) data.elapsed = detail::now_ns() - begin_;
+      data.options = options_;
+      if (call_tree) {
+        data.tree = tree_;
+        data.tracing = tracing_.load(std::memory_order_relaxed);
+        data.dropped = dropped_;
+      }
+      return data;
+    }
 
-    node_map _doMap;
-    node_map _nodeMap;
-
-    int64_t _begin;
-
-    unsigned char _option;
-
-    bool _enabled;
-
-    std::string _file;
+    std::string text_report() {
+      snapshot data = collect(true, false);
+      if (data.rows.empty()) return "";
+      std::ostringstream out;
+      out.imbue(std::locale::classic());
+      out << "========== Easy Performance Profiler Report ==========\r\n";
+      const auto section = [&](const char* name) {
+        out << "\r\n     [Sort By " << name << "]\r\n\r\n";
+        size_t number = 0;
+        for (const auto& row : data.rows) {
+          out << "No." << ++number << "\r\n";
+          detail::text_row(out, row, data.elapsed);
+        }
+      };
+      if ((data.options & EZPP_OPT_SORT_BY_NAME) || !(data.options & EZPP_OPT_SORT)) {
+        std::sort(data.rows.begin(), data.rows.end(), [](const detail::row& a, const detail::row& b) {
+          return a.source->name < b.source->name;
+        });
+        section("Name");
+      }
+      if (data.options & EZPP_OPT_SORT_BY_CALL) {
+        std::sort(data.rows.begin(), data.rows.end(), [](const detail::row& a, const detail::row& b) {
+          return a.stats.calls < b.stats.calls;
+        });
+        section("Call");
+      }
+      if (data.options & EZPP_OPT_SORT_BY_COST) {
+        std::sort(data.rows.begin(), data.rows.end(), [](const detail::row& a, const detail::row& b) {
+          return a.stats.wall < b.stats.wall;
+        });
+        section("Cost");
+      }
+      out << "====== [Total Time Elapsed] ";
+      detail::duration(out, data.elapsed);
+      out << " ======\r\n";
+      const std::time_t timestamp = std::time(nullptr);
+      std::tm date{};
+#if defined(_WIN32)
+      if (::localtime_s(&date, &timestamp) == 0)
+#else
+      if (::localtime_r(&timestamp, &date))
+#endif
+      {
+        char date_text[64];
+        if (std::strftime(date_text, sizeof(date_text), "%Y-%m-%d %H:%M:%S", &date))
+          out << "====== [Generate Date] " << date_text << " ======\r\n";
+      }
+      return out.str();
+    }
   };
 
-  ezpp& inst() {
-    static ezpp inst(ezpp::init());
-    return inst;
+  inline ezpp& inst() {
+    static ezpp profiler;
+    return profiler;
   }
 
   namespace detail {
-    static bool NameSort(node* lhs, node* rhs) {
-      return lhs->name() < rhs->name();
-    }
-
-    static bool CallCntSort(node* lhs, node* rhs) {
-      return lhs->callCnt() < rhs->callCnt();
-    }
-
-    static bool CostTimeSort(node* lhs, node* rhs) {
-      return lhs->costTime() < rhs->costTime();
+    inline void live_reply(std::string request, std::ostream& reply) {
+      if (!request.empty() && request.back() == '\r') request.pop_back();
+      if (request == "json") reply << "ok\n" << inst().snapshot_json();
+      else if (request == "folded") reply << "ok\n" << inst().folded_stacks();
+      else reply << "error\n";
+      reply << '\n';
     }
   }
 
-  // protected
-  void
-  ezpp::outputTime(FILE* fp, int64_t duration) {
-    double seconds = (double)duration / 1000;
-    double minute = seconds / 60;
-    double hour = minute / 60;
-
-    if ((int)hour > 0) {
-      fprintf(fp, "%.0f hour%s, ", hour, hour > 1 ? "s" : "");
+  // One request per line. Replies begin with a status line and end with a blank line.
+  inline bool serve_live(std::istream& requests, std::ostream& replies) {
+    char command[16];
+    while (requests.getline(command, sizeof command)) {
+      detail::live_reply(std::string(command, static_cast<size_t>(requests.gcount() - !requests.eof())), replies);
+      replies << std::flush;
+      if (!replies) return false;
     }
-
-    minute = (double)((int64_t)minute % 60);
-    if ((int)minute > 0) {
-      fprintf(fp, "%.0f min%s, ", minute, minute > 1 ? "s" : "");
-    }
-
-    seconds -= duration / 60000;
-    if (seconds < 1) {
-      fprintf(fp, "%2.2f ms", seconds * 1000);
-    }
-    else {
-      fprintf(fp, "%2.2f sec%s", seconds, seconds > 1 ? "s" : "");
-    }
+    return requests.eof() && !requests.bad();
   }
 
-  // protected
-  ezpp::ezpp(int/* dummy */)
-    : _doMap(EZPP_NODE_MAX)
-    , _nodeMap(EZPP_NODE_MAX)
-    , _begin(0)
-    , _option(0)
-    , _enabled(false)
-    , _file()
-  {}
-
-  // protected
-  ezpp::~ezpp() {
-    print();
-    if (_enabled && (_option & EZPP_OPT_SAVE_IN_DTOR)) {
-      save();
-    }
-    clear();
-  }
-
-  // public static
-  node* 
-  ezpp::create(size_t id, size_t c12n, unsigned char flags, const char* file, int line, const std::string& name, const std::string& ext) {
-    if (!inst().enabled() || !flags) {
-      return 0;
-    }
-    node_map& map = (flags & EZPP_NODE_DIRECT_OUTPUT) ? inst()._doMap : inst()._nodeMap;
-    node_map::const_iterator it = map.find(id);
-    if (it != map.cend()) {
-      it->second.data->call(c12n);
-      return it->second.data;
-    }
-    node* n = new node(id, c12n, flags);
-    n->setDesc(file, line, name, ext);
-    map.insert(id, n);
-    return n;
-  }
-
-  // public static
-  void
-  ezpp::release(const std::pair<size_t, folly::MutableData<node*> >& node_pair) {
-    if (!node_pair.second.data->checkInUse()) {
-      delete node_pair.second.data;
-    }
-    else {
-      node_pair.second.data->setReleaseUntilEnd();
-    }
-  }
-
-  void
-  ezpp::output(FILE* fp) {
-    if (_nodeMap.cbegin() != _nodeMap.cend()) {
-      fprintf(fp, "========== Easy Performance Profiler Report ==========\r\n");
-
-      std::vector<node *> array;
-      for (node_map::const_iterator it = _nodeMap.cbegin(); it != _nodeMap.cend(); ++it) {
-        array.push_back(it->second.data);
+  namespace detail {
+    class scope {
+    public:
+      scope() = default;
+      scope(const scope&) {} // A copied object does not inherit the original timer.
+      scope& operator=(const scope&) { return *this; }
+      ~scope() {
+        if (site_) end();
       }
 
-      if ((_option & EZPP_OPT_SORT_BY_NAME) || !(_option & EZPP_OPT_SORT)) {
-        std::sort(array.begin(), array.end(), detail::NameSort);
-        fprintf(fp, "\r\n     [Sort By Name]\r\n\r\n");
-        for (unsigned i = 0; i < array.size(); ++i) {
-          fprintf(fp, "No.%u\r\n", i + 1);
-          array[i]->output(fp);
+      template<class Description>
+      void start(std::atomic<site*>& cache, unsigned char flags, const char* file, int line,
+                 const char* name, const Description& desc, size_t context_id, bool hold = false) {
+        ezpp& profiler = inst();
+        site* s = cache.load(std::memory_order_acquire);
+        if (!s) s = profiler.register_site(cache, flags, file, line, name);
+        enter(profiler, *s, context_id, 0, hold, &desc);
+      }
+
+      void start_from(const scope& hold) {
+        if (hold.site_)
+          enter(inst(), *hold.site_, hold.context_id_, hold.generation_, false,
+                static_cast<const std::string*>(nullptr));
+      }
+
+      bool active() const { return site_ != nullptr; }
+
+      void end(int line = 0) {
+        if (!site_ || !running_flag().load(std::memory_order_relaxed)) return;
+        ezpp& profiler = inst();
+        std::unique_lock<site_mutex> lock(site_->mutex);
+        ticks now = 0;
+        if (generation_ == profiler.generation_.load(std::memory_order_relaxed)) {
+          if (hold_) {
+            --site_->holds;
+          } else {
+            // Nested flat scopes leave both the context and the site active.
+            if (linked_ || context_->depth == 1) now = now_ns();
+            if (!--context_->depth) context_->wall += now - context_->start;
+            if (!--site_->stats.active) site_->stats.wall += now - site_->stats.start;
+            if (line) site_->stats.end_line = line;
+          }
+          if (site_->direct() && !site_->stats.active && !site_->holds && site_->stats.calls)
+            emit_direct(lock);
         }
+        if (lock.owns_lock()) lock.unlock();
+        if (linked_) close_trace(profiler, now);
+        if (coroutine_) {
+          auto** link = &coroutine_->active_;
+          while (*link != this) link = &(*link)->coroutine_parent_;
+          *link = coroutine_parent_;
+        }
+        site_ = nullptr;
       }
-      
-      if (_option & EZPP_OPT_SORT_BY_CALL) {
-        std::sort(array.begin(), array.end(), detail::CallCntSort);
-        fprintf(fp, "\r\n     [Sort By Call]\r\n\r\n");
-        for (unsigned i = 0; i < array.size(); ++i) {
-          fprintf(fp, "No.%u\r\n", i + 1);
-          array[i]->output(fp);
+
+    private:
+      site* site_ = nullptr;
+      context* context_;
+      size_t context_id_;
+      size_t generation_;
+      bool hold_;
+      bool linked_;
+      size_t path_;
+      size_t depth_;
+      ticks start_;
+      ticks children_;
+      scope* parent_;
+      coroutine_context* coroutine_;
+      scope* coroutine_parent_;
+
+      void emit_direct(std::unique_lock<site_mutex>& lock) noexcept {
+        try {
+          const row report(*site_, 0, true);
+          site_->reset();
+          lock.unlock();
+          std::ostringstream out;
+          out.imbue(std::locale::classic());
+          text_row(out, report, 0);
+          print_text(out.str());
+        } catch (...) {
+          if (lock.owns_lock()) site_->reset();
         }
       }
 
-      if (_option & EZPP_OPT_SORT_BY_COST) {
-        std::sort(array.begin(), array.end(), detail::CostTimeSort);
-        fprintf(fp, "\r\n     [Sort By Cost]\r\n\r\n");
-        for (unsigned i = 0; i < array.size(); ++i) {
-          fprintf(fp, "No.%u\r\n", i + 1);
-          array[i]->output(fp);
+      scope*& top() {
+        static thread_local scope* frame = nullptr;
+        return coroutine_ ? coroutine_->trace_ : frame;
+      }
+
+      bool link_coroutine(bool site_active) {
+        coroutine_parent_ = coroutine_->active_;
+        coroutine_->active_ = this;
+        if (!site_active) return false;
+        // ponytail: scan the live stack for recursion. Index it by site if deep stacks dominate.
+        for (auto* frame = coroutine_parent_; frame; frame = frame->coroutine_parent_) {
+          if (frame->generation_ == generation_ && frame->site_ == site_) return true;
         }
+        return false;
       }
 
-      fprintf(fp, "====== [Total Time Elapsed] ");
-      outputTime(fp, time_now() - _begin);
-      time_t timep;
-      time(&timep);
-      char tmp[64];
-      strftime(tmp, sizeof(tmp), "%Y-%m-%d %H:%M:%S", localtime(&timep));
-      fprintf(fp, " ======\r\n====== [Generate Date] %s ======\r\n", tmp);
-    }
-  }
-
-  // public
-  void 
-  ezpp::print() {
-    output(stdout);
-  }
-
-  // public
-  std::string
-  ezpp::getOutputFileName() {
-    return _file.empty() ? "ezpp.log" : _file;
-  }
-
-  // public
-  void
-  ezpp::save(const std::string& file/* = ""*/) {
-    FILE* fp = fopen(file.empty() ? getOutputFileName().c_str() : file.c_str(), "wb+");
-    if(!fp) return;
-    output(fp);
-    fclose(fp);
-  }
-
-  // public
-  void
-  ezpp::clear() {
-    std::for_each(_doMap.cbegin(), _doMap.cend(), ezpp::release);
-    _doMap.clear();
-    std::for_each(_nodeMap.cbegin(), _nodeMap.cend(), ezpp::release);
-    _nodeMap.clear();
-    _begin = time_now();
-  }
-
-  // protected
-  void
-  ezpp::removeDoNode(size_t id) {
-    _doMap.erase(id);
-  }
-
-  // public
-  void
-  ezpp::addOption(unsigned char optModify) {
-    if (optModify & EZPP_OPT_SWITCH) {
-      if ((optModify & EZPP_OPT_FORCE_ENABLE) && !_enabled) {
-        _enabled = true;
-        _begin = time_now();
-        _option &= ~EZPP_OPT_SWITCH;
-        _option |= EZPP_OPT_FORCE_ENABLE;
-      }
-      if ((optModify & EZPP_OPT_FORCE_DISABLE) && _enabled) {
-        _enabled = false;
-        _option &= ~EZPP_OPT_SWITCH;
-        _option |= EZPP_OPT_FORCE_DISABLE;
-      }
-    }
-    if (optModify & EZPP_OPT_SORT) {
-      _option &= ~EZPP_OPT_SORT;
-      _option |= (optModify & EZPP_OPT_SORT);
-    }
-    _option |= (optModify & EZPP_OPT_SAVE_IN_DTOR);
-  }
-
-  // public
-  void
-  ezpp::removeOption(unsigned char optModify) {
-    if ((optModify & EZPP_OPT_FORCE_DISABLE) && !_enabled) {
-      _enabled = true;
-      _begin = time_now();
-    }
-    if ((optModify & EZPP_OPT_FORCE_ENABLE) && _enabled) {
-      _enabled = false;
-    }
-    _option &= ~optModify;
-  }
-
-  // protected
-  node::node(size_t id, size_t c12n, unsigned char flags)
-    : _id(id)
-    , _beginMap(EZPP_NODE_MAX)
-    , _costMap(EZPP_NODE_MAX)
-    , _refMap(EZPP_NODE_MAX)
-    , _start(0)
-    , _totalCost(0)
-    , _callCnt(1)
-    , _totalRefCnt(1)
-    , _flags(flags)
-    , _releaseUntilEnd(false)
-    , _file(0)
-    , _line(0)
-    , _endLine(0)
-    , _name()
-    , _ext()
-  {
-    if (_flags & EZPP_NODE_AUTO_START)
-      begin(c12n);
-    else
-      ++_totalRefCnt;
-    _start = time_now();
-  }
-
-  // public
-  void 
-  node::begin(size_t c12n) {
-    if (_beginMap.cbegin() != _beginMap.cend()) {
-      call(c12n);
-      return;
-    }
-    _beginMap.insert(c12n, time_now());
-    _costMap.insert(c12n, 0);
-    _refMap.insert(EZPP_THREAD_ID, 1);
-  }
-
-  #define _GET_(m, k) m.findOrConstruct(k, atomic_init, (const folly::MutableAtom<int64_t>*)0).first->second.data
-
-  // public
-  void 
-  node::call(size_t c12n) {
-    int64_t now = time_now();
-    if (!_GET_(_refMap, c12n)++ || (_flags & EZPP_NODE_CLS))
-      _GET_(_beginMap, c12n) = now;
-    if (!_totalRefCnt)
-      _start = now;
-    ++_totalRefCnt;
-    ++_callCnt;
-  }
-
-  // public
-  void 
-  node::end(size_t c12n) {
-    --_totalRefCnt;
-    int64_t now = time_now();
-    if (!--_GET_(_refMap, c12n) || (_flags & EZPP_NODE_CLS)) {
-      _GET_(_costMap, c12n) += now - _GET_(_beginMap, c12n);
-    }
-    if (!_totalRefCnt) {
-      _totalCost += now - _start;
-
-      if ((_flags & EZPP_NODE_DIRECT_OUTPUT)) {
-        output(stdout);
-        inst().removeDoNode(_id);
-        delete this;
-      }
-      else if (_releaseUntilEnd)
-        delete this;
-    }
-  }
-
-  #undef _GET_
-
-  // public
-  void
-  node::output(FILE* fp) {
-    fprintf(fp, "[Name] ");
-    if (_line) {
-      fprintf(fp, "%s (%s:%d", _name.c_str(), _file, _line);
-      if (_endLine) {
-        fprintf(fp, "~%d", _endLine);
-      }
-      fprintf(fp, ")");
-    }
-    if (!_ext.empty()) {
-      fprintf(fp, " \"%s\"", _ext.c_str());
-    }
-    fprintf(fp, "\r\n");
-    if (_totalRefCnt)
-      fprintf(fp, "Warning: unbalance detected! Mismatch or haven't ended yet!\r\n");
-    fprintf(fp, "[Time] ");
-    ezpp::outputTime(fp, _totalCost);
-    if (_totalRefCnt) {
-      fprintf(fp, " (+ ");
-      ezpp::outputTime(fp, time_now() - _start);
-      fprintf(fp, ")");
-    }
-    time_map::const_iterator it = _costMap.cbegin();
-    if (it != _costMap.cend()) {
-      if (++it == _costMap.cend()) {
-        fprintf(fp, (_flags & EZPP_NODE_CLS) ? "   (Object : 0x%0x)" : "   (Thread ID : %u)",
-          (unsigned)_costMap.cbegin()->first);
-        fprintf(fp, "\r\n");
-      }
-      else {
-        fprintf(fp, "\r\n");
-        int64_t total = 0;
-        size_t costTimeSize = 0;
-        for (time_map::const_iterator it = _costMap.cbegin(); it != _costMap.cend(); ++it) {
-          fprintf(fp, (_flags & EZPP_NODE_CLS) ? "    (Object : 0x%0x) " :"    (Thread ID : %u) ",
-            (unsigned)it->first);
-          ezpp::outputTime(fp, it->second.data);
-          fprintf(fp, "\r\n");
-          total += it->second.data;
-          ++costTimeSize;
+      template<class Description>
+      void enter(ezpp& profiler, site& s, size_t id, size_t expected, bool hold, const Description* desc) {
+        if (site_) end();
+        std::unique_lock<site_mutex> lock(s.mutex);
+        const size_t generation = profiler.generation_.load(std::memory_order_relaxed);
+        if (expected && expected != generation) return;
+        if (s.generation != generation) {
+          s.reset();
+          s.generation = generation;
         }
-        fprintf(fp, "  [Avg] ");
-        ezpp::outputTime(fp, total / costTimeSize);
-        fprintf(fp, "\r\n");
-        fprintf(fp, "  [Total] ");
-        ezpp::outputTime(fp, total);
-        fprintf(fp, "\r\n");
+        if (desc && !s.stats.calls && !s.holds) s.desc = *desc;
+        context_ = hold ? nullptr : &s.for_context(id);
+        site_ = &s;
+        context_id_ = id;
+        generation_ = generation;
+        hold_ = hold;
+        linked_ = false;
+        coroutine_ = nullptr;
+        if (hold) {
+          ++s.holds;
+          return;
+        }
+        const bool function_scope = !s.is_class();
+        if (function_scope) coroutine_ = coroutine_context::current();
+        const bool recursive = function_scope &&
+          (coroutine_ ? link_coroutine(s.stats.active != 0) : context_->depth != 0);
+        const bool tracing = function_scope && profiler.tracing_.load(std::memory_order_relaxed);
+        const ticks now = tracing || !context_->depth ? now_ns() : 0;
+        if (!context_->depth++) context_->start = now;
+        if (recursive) ++s.stats.recursive;
+        if (!s.stats.active++) s.stats.start = now;
+        ++s.stats.calls;
+        lock.unlock();
+        if (tracing) open_trace(profiler, now);
       }
-    }
-    fprintf(fp, "[Call] %" PRId64 "\r\n\r\n", _callCnt.load());
+
+      void open_trace(ezpp& profiler, ticks now) {
+        std::lock_guard<std::mutex> lock(profiler.mutex_);
+        if (generation_ != profiler.generation_.load(std::memory_order_relaxed)) return;
+        parent_ = top();
+        scope* ancestor = parent_ && parent_->generation_ == generation_ ? parent_ : nullptr;
+        depth_ = ancestor ? ancestor->depth_ + 1 : 1;
+        children_ = 0;
+        start_ = now;
+        path_ = 0;
+        // ponytail: bound memory and stack export work, expose dropped calls for tuning.
+        const size_t max_paths = 4096;
+        const size_t max_depth = 128;
+        if (depth_ <= max_depth && (!ancestor || ancestor->path_)) {
+          const size_t parent_path = ancestor ? ancestor->path_ : 0;
+          const auto key = std::make_pair(parent_path, site_->id);
+          const auto found = profiler.paths_.find(key);
+          if (found != profiler.paths_.end()) {
+            path_ = found->second;
+          } else if (profiler.tree_.size() < max_paths) {
+            const size_t id = profiler.tree_.size() + 1;
+            const auto added = profiler.paths_.emplace(key, id);
+            try {
+              profiler.tree_.emplace_back(parent_path, site_);
+            } catch (...) {
+              profiler.paths_.erase(added.first);
+              throw;
+            }
+            path_ = id;
+          }
+        }
+        if (!path_) ++profiler.dropped_;
+        top() = this;
+        linked_ = true;
+      }
+
+      void close_trace(ezpp& profiler, ticks now) {
+        linked_ = false;
+        if (top() != this) {
+          std::lock_guard<std::mutex> lock(profiler.mutex_);
+          const size_t generation = profiler.generation_.load(std::memory_order_relaxed);
+          for (scope* current = top(); current; current = current->parent_) {
+            if (generation_ == generation && current->generation_ == generation && current->path_) {
+              current->path_ = 0;
+              ++profiler.dropped_;
+            }
+            if (current->parent_ == this) {
+              current->parent_ = parent_;
+              break;
+            }
+          }
+          if (path_ && generation_ == generation) ++profiler.dropped_;
+          return;
+        }
+        top() = parent_;
+        if (!path_) return;
+        std::lock_guard<std::mutex> lock(profiler.mutex_);
+        if (generation_ != profiler.generation_.load(std::memory_order_relaxed)) return;
+        const ticks elapsed = now - start_;
+        auto& row = profiler.tree_[path_ - 1];
+        ++row.calls;
+        row.inclusive += elapsed;
+        row.self += (std::max)(ticks(0), elapsed - children_);
+        if (parent_ && parent_->generation_ == generation_) parent_->children_ += elapsed;
+      }
+    };
   }
 }
 
-//////////////////////////////////////////////////////////////////////////
-
-#define _EZPP_SUB_CHECK(expression)            if (::ezpp::inst().enabled()) { static const size_t id = ::ezpp::ezpp::gen_id(); expression; }
-
-#define _EZPP_AUX_BASE(sign, flags, desc)      \
-  ::ezpp::node_aux _ezpp_a_##sign;             \
-  _EZPP_SUB_CHECK(_ezpp_a_##sign.set(::ezpp::ezpp::create(id, EZPP_THREAD_ID, EZPP_NODE_AUTO_START | flags, __FILE__, __LINE__, __FUNCTION__, desc), EZPP_THREAD_ID))
-
-#define _EZPP_NO_AUX_BEGIN_BASE(sign, flags, desc) \
-  ::ezpp::node *_ezpp_na_##sign##_ = 0;        \
-  _EZPP_SUB_CHECK(_ezpp_na_##sign##_ = ::ezpp::ezpp::create(id, EZPP_THREAD_ID, EZPP_NODE_AUTO_START | flags, __FILE__, __LINE__, __FUNCTION__, desc))
-
-#define _EZPP_NO_AUX_END_BASE(sign)            \
-  if (_ezpp_na_##sign##_) {                    \
-    _ezpp_na_##sign##_->endLine(__LINE__);     \
-    _ezpp_na_##sign##_->end(EZPP_THREAD_ID);   \
+#define _EZPP_START(timer, flags, desc, name, context, hold) \
+  if (EZPP_ENABLED()) { \
+    static std::atomic<::ezpp::detail::site*> ezpp_site{nullptr}; \
+    (timer).start(ezpp_site, flags, __FILE__, __LINE__, name, desc, context, hold); \
   }
 
-#define _EZPP_CLS_REGISTER_BASE(sign)          \
-  protected:                                   \
-    ::ezpp::node_aux _ezpp_cls_##sign;         \
-  public:                                      \
+#define _EZPP_AUX_BASE(sign, flags, desc) \
+  ::ezpp::detail::scope _ezpp_a_##sign; \
+  _EZPP_START(_ezpp_a_##sign, flags, desc, __FUNCTION__, EZPP_THREAD_ID, false)
+
+#define _EZPP_NO_AUX_BEGIN_BASE(sign, flags, desc) \
+  ::ezpp::detail::scope _ezpp_na_##sign; \
+  _EZPP_START(_ezpp_na_##sign, flags, desc, __FUNCTION__, EZPP_THREAD_ID, false)
+
+#define _EZPP_NO_AUX_END_BASE(sign) _ezpp_na_##sign.end(__LINE__)
+
+#define _EZPP_CLS_REGISTER_BASE(sign) \
+  protected: \
+    ::ezpp::detail::scope _ezpp_cls_##sign; \
+  public:
 
 #define _EZPP_CLS_INIT_BASE(sign, flags, desc) \
-  _EZPP_SUB_CHECK(_ezpp_cls_##sign.set(::ezpp::ezpp::create(id, (size_t)this, EZPP_NODE_AUTO_START | EZPP_NODE_CLS | flags, __FILE__, __LINE__, typeid(*this).name(), desc), (int64_t)this))
+  _EZPP_START(_ezpp_cls_##sign, EZPP_NODE_CLS | flags, desc, typeid(*this).name(), \
+              reinterpret_cast<size_t>(this), false)
 
-#define _EZPP_ILDO_DECL_BASE(sign, flags, desc)\
-  ::ezpp::node *_ezpp_ildo_##sign##_ = 0;      \
-  _EZPP_SUB_CHECK(_ezpp_ildo_##sign##_ = ::ezpp::ezpp::create(id, EZPP_THREAD_ID, EZPP_NODE_DIRECT_OUTPUT | flags, __FILE__, __LINE__, __FUNCTION__, desc))
+#define _EZPP_ILDO_DECL_BASE(sign, flags, desc) \
+  ::ezpp::detail::scope _ezpp_hold_##sign, _ezpp_manual_##sign; \
+  _EZPP_START(_ezpp_hold_##sign, EZPP_NODE_DIRECT_OUTPUT | flags, desc, __FUNCTION__, EZPP_THREAD_ID, true)
 
-#define _EZPP_ILDO_BASE(sign)                  \
-  ::ezpp::node_aux _ezpp_a_ildo_##sign##_(_ezpp_ildo_##sign##_, EZPP_THREAD_ID);\
-  if (_ezpp_ildo_##sign##_) _ezpp_ildo_##sign##_->begin(EZPP_THREAD_ID);
+#define _EZPP_ILDO_BASE(sign) \
+  ::ezpp::detail::scope _ezpp_ildo_##sign; \
+  _ezpp_ildo_##sign.start_from(_ezpp_hold_##sign)
 
-#define _EZPP_ILDO_BEGIN_BASE(sign)            \
-  if (_ezpp_ildo_##sign##_) _ezpp_ildo_##sign##_->call(EZPP_THREAD_ID);
+#define _EZPP_ILDO_BEGIN_BASE(sign) _ezpp_manual_##sign.start_from(_ezpp_hold_##sign)
 
-#define _EZPP_ILDO_END_BASE(sign)              \
-  if (_ezpp_ildo_##sign##_) _ezpp_ildo_##sign##_->end(EZPP_THREAD_ID);
+#define _EZPP_ILDO_END_BASE(sign) \
+  do { \
+    if (_ezpp_manual_##sign.active()) _ezpp_manual_##sign.end(); \
+    else _ezpp_hold_##sign.end(); \
+  } while (false)

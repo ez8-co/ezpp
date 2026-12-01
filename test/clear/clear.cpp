@@ -74,7 +74,7 @@ void test_function_mt(void)
 	std::this_thread::sleep_for(std::chrono::milliseconds(800));
 }
 
-bool run = true;
+std::atomic<bool> run{true};
 
 void test_clear(void)
 {

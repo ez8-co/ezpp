@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="124" viewBox="0 0 760 124" role="img" aria-labelledby="title description">
+  <!-- Frame widths rendered with FlameGraph from agent.snapshots.wait in RESULTS.json. -->
+  <title id="title">Wall-clock flame graph</title>
+  <desc id="description">run_batches took 5.696 seconds. Its largest child frames are await_batch at 66.53% and scan_batch at 33.44%.</desc>
+  <rect width="760" height="124" rx="8" fill="#f6f8fa"/>
+  <text x="380" y="31" text-anchor="middle" font-family="system-ui, sans-serif" font-size="19" font-weight="600" fill="#1f2328">Wall-clock flame graph</text>
+  <g font-family="monospace" font-size="17" fill="#1f2328" dominant-baseline="middle">
+    <g>
+      <title>run_batches (5,696,356,063 nanoseconds, 100.00%)</title>
+      <rect x="10" y="77" width="740" height="27" rx="2" fill="#ee9c24"/>
+      <text x="20" y="90.5">run_batches · 5.696 s</text>
+    </g>
+    <g>
+      <title>await_batch (3,789,886,342 nanoseconds, 66.53%)</title>
+      <rect x="10.2" y="49" width="492.3" height="27" rx="2" fill="#f27d29"/>
+      <text x="20" y="62.5">await_batch · 66.53%</text>
+    </g>
+    <g>
+      <title>scan_batch (1,904,959,318 nanoseconds, 33.44%)</title>
+      <rect x="502.5" y="49" width="247.5" height="27" rx="2" fill="#f2ba29"/>
+      <text x="512.5" y="62.5">scan_batch · 33.44%</text>
+    </g>
+  </g>
+</svg>

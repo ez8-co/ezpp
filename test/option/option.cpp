@@ -2,7 +2,7 @@
 
 #include <iostream>
 
-#ifdef _MSC_VER
+#ifdef _WIN32
 	#include <windows.h>
 #else
 	#define Sleep(ms) usleep(ms * 1000)

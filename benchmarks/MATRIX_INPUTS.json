@@ -1,0 +1,74 @@
+{
+  "ezpp": {
+    "cpu": {
+      "report": "ezpp call tree, elapsed timing in nanoseconds. self_ns is elapsed self time.\n{\"schema_version\":1,\"elapsed_ns\":4267188200,\"sites\":[{\"site_id\":1,\"name\":\"run_batches\",\"file\":\"benchmarks/profile_case.cpp\",\"line\":47,\"description\":\"\",\"end_line\":0,\"calls\":1,\"active_calls\":0,\"recursive_calls\":0,\"wall_ns\":4267126400,\"active_wall_ns\":0,\"wall_percent\":99.9986,\"hotspot\":true},{\"site_id\":2,\"name\":\"prepare_queries\",\"file\":\"benchmarks/profile_case.cpp\",\"line\":16,\"description\":\"\",\"end_line\":0,\"calls\":1,\"active_calls\":0,\"recursive_calls\":0,\"wall_ns\":332000,\"active_wall_ns\":0,\"wall_percent\":0.0078,\"hotspot\":false},{\"site_id\":3,\"name\":\"scan_batch\",\"file\":\"benchmarks/profile_case.cpp\",\"line\":27,\"description\":\"\",\"end_line\":0,\"calls\":64,\"active_calls\":0,\"recursive_calls\":0,\"wall_ns\":4266423400,\"active_wall_ns\":0,\"wall_percent\":99.9821,\"hotspot\":true}],\"call_tree\":{\"enabled\":true,\"captured_ns\":4267126400,\"dropped_calls\":0,\"nodes\":[{\"id\":1,\"parent_id\":0,\"site_id\":1,\"name\":\"run_batches\",\"file\":\"benchmarks/profile_case.cpp\",\"line\":47,\"description\":\"\",\"calls\":1,\"inclusive_ns\":4267126400,\"self_ns\":371000,\"hint\":\"inspect_children\"},{\"id\":2,\"parent_id\":1,\"site_id\":2,\"name\":\"prepare_queries\",\"file\":\"benchmarks/profile_case.cpp\",\"line\":16,\"description\":\"\",\"calls\":1,\"inclusive_ns\":332000,\"self_ns\":332000,\"hint\":null},{\"id\":3,\"parent_id\":1,\"site_id\":3,\"name\":\"scan_batch\",\"file\":\"benchmarks/profile_case.cpp\",\"line\":27,\"description\":\"\",\"calls\":64,\"inclusive_ns\":4266423400,\"self_ns\":4266423400,\"hint\":\"split_scope\"}]}}",
+      "expected": {
+        "top_site": "scan_batch",
+        "value": 4266423400,
+        "unit": "ns"
+      }
+    },
+    "wait": {
+      "report": "ezpp call tree, elapsed timing in nanoseconds. self_ns is elapsed self time.\n{\"schema_version\":1,\"elapsed_ns\":5696411463,\"sites\":[{\"site_id\":1,\"name\":\"run_batches\",\"file\":\"benchmarks/profile_case.cpp\",\"line\":47,\"description\":\"\",\"end_line\":0,\"calls\":1,\"active_calls\":0,\"recursive_calls\":0,\"wall_ns\":5696356063,\"active_wall_ns\":0,\"wall_percent\":99.999,\"hotspot\":true},{\"site_id\":2,\"name\":\"prepare_queries\",\"file\":\"benchmarks/profile_case.cpp\",\"line\":16,\"description\":\"\",\"end_line\":0,\"calls\":1,\"active_calls\":0,\"recursive_calls\":0,\"wall_ns\":143600,\"active_wall_ns\":0,\"wall_percent\":0.0025,\"hotspot\":false},{\"site_id\":3,\"name\":\"await_batch\",\"file\":\"benchmarks/profile_case.cpp\",\"line\":42,\"description\":\"\",\"end_line\":0,\"calls\":1200,\"active_calls\":0,\"recursive_calls\":0,\"wall_ns\":3789886342,\"active_wall_ns\":0,\"wall_percent\":66.5311,\"hotspot\":true},{\"site_id\":4,\"name\":\"scan_batch\",\"file\":\"benchmarks/profile_case.cpp\",\"line\":27,\"description\":\"\",\"end_line\":0,\"calls\":24,\"active_calls\":0,\"recursive_calls\":0,\"wall_ns\":1904959318,\"active_wall_ns\":0,\"wall_percent\":33.4414,\"hotspot\":true}],\"call_tree\":{\"enabled\":true,\"captured_ns\":5696356063,\"dropped_calls\":0,\"nodes\":[{\"id\":1,\"parent_id\":0,\"site_id\":1,\"name\":\"run_batches\",\"file\":\"benchmarks/profile_case.cpp\",\"line\":47,\"description\":\"\",\"calls\":1,\"inclusive_ns\":5696356063,\"self_ns\":1366803,\"hint\":\"inspect_children\"},{\"id\":2,\"parent_id\":1,\"site_id\":2,\"name\":\"prepare_queries\",\"file\":\"benchmarks/profile_case.cpp\",\"line\":16,\"description\":\"\",\"calls\":1,\"inclusive_ns\":143600,\"self_ns\":143600,\"hint\":null},{\"id\":3,\"parent_id\":1,\"site_id\":3,\"name\":\"await_batch\",\"file\":\"benchmarks/profile_case.cpp\",\"line\":42,\"description\":\"\",\"calls\":1200,\"inclusive_ns\":3789886342,\"self_ns\":3789886342,\"hint\":\"split_scope\"},{\"id\":4,\"parent_id\":1,\"site_id\":4,\"name\":\"scan_batch\",\"file\":\"benchmarks/profile_case.cpp\",\"line\":27,\"description\":\"\",\"calls\":24,\"inclusive_ns\":1904959318,\"self_ns\":1904959318,\"hint\":\"split_scope\"}]}}",
+      "expected": {
+        "top_site": "await_batch",
+        "value": 3789886342,
+        "unit": "ns"
+      }
+    }
+  },
+  "vtune": {
+    "cpu": {
+      "report": "Intel VTune Hotspots, software CPU sampling. CPU Time is in seconds.\nFunction\tCPU Time\tCPU Time:Effective Time\tCPU Time:Spin Time\tCPU Time:Overhead Time\tModule\tFunction (Full)\tSource File\tStart Address\nscan_batch\t3.022226\t3.022226\t0.0\t0.0\tprofile_case\tscan_batch(std::vector<unsigned int, std::allocator<unsigned int>> const&, std::vector<unsigned int, std::allocator<unsigned int>> const&)\tprofile_case.cpp\t0x2780\n__gnu_cxx::__normal_iterator<unsigned int const*, std::vector<unsigned int, std::allocator<unsigned int>>>::operator++\t0.699800\t0.699800\t0.0\t0.0\tprofile_case\t__gnu_cxx::__normal_iterator<unsigned int const*, std::vector<unsigned int, std::allocator<unsigned int>>>::operator++(void)\tstl_iterator.h\t0x2fdb\n__gnu_cxx::__normal_iterator<unsigned int const*, std::vector<unsigned int, std::allocator<unsigned int>>>::operator++\t0.007965\t0.007965\t0.0\t0.0\tprofile_case\t__gnu_cxx::__normal_iterator<unsigned int const*, std::vector<unsigned int, std::allocator<unsigned int>>>::operator++(void)\tstl_iterator.h\t0x2fd2",
+      "expected": {
+        "top_site": "scan_batch",
+        "value": 3.022226,
+        "unit": "s"
+      }
+    },
+    "wait": {
+      "report": "Intel VTune Hotspots, software CPU sampling. CPU Time is in seconds.\nFunction\tCPU Time\tCPU Time:Effective Time\tCPU Time:Spin Time\tCPU Time:Overhead Time\tModule\tFunction (Full)\tSource File\tStart Address\nscan_batch\t1.515898\t1.515898\t0.0\t0.0\tprofile_case\tscan_batch(std::vector<unsigned int, std::allocator<unsigned int>> const&, std::vector<unsigned int, std::allocator<unsigned int>> const&)\tprofile_case.cpp\t0x2780\n__gnu_cxx::__normal_iterator<unsigned int const*, std::vector<unsigned int, std::allocator<unsigned int>>>::operator++\t0.442196\t0.442196\t0.0\t0.0\tprofile_case\t__gnu_cxx::__normal_iterator<unsigned int const*, std::vector<unsigned int, std::allocator<unsigned int>>>::operator++(void)\tstl_iterator.h\t0x2fdb\n__gnu_cxx::operator!=<unsigned int const*, std::vector<unsigned int, std::allocator<unsigned int>>>\t0.011906\t0.011906\t0.0\t0.0\tprofile_case\t__gnu_cxx::operator!=<unsigned int const*, std::vector<unsigned int, std::allocator<unsigned int>>>(__gnu_cxx::__normal_iterator<unsigned int const*, std::vector<unsigned int, std::allocator<unsigned int>>> const&, __gnu_cxx::__normal_iterator<unsigned int const*, std::vector<unsigned int, std::allocator<unsigned int>>> const&)\tstl_iterator.h\t0x2fe8\npinos_bare_syscall\t0.010000\t0.010000\t0.0\t0.0\tlibpincrt.so\tpinos_bare_syscall\t[Unknown]\t0x106340",
+      "expected": {
+        "top_site": null,
+        "value": null,
+        "unit": null
+      }
+    }
+  },
+  "gprofiler": {
+    "cpu": {
+      "report": "gProfiler collapsed CPU sample stacks. Last field is the sample count.\n0;;profile_case;_start;__libc_start_main;(/usr/lib/x86_64-linux-gnu/libc.so.6);main;run_batches(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, bool, long);scan_batch(std::vector<unsigned int, std::allocator<unsigned int> > const&, std::vector<unsigned int, std::allocator<unsigned int> > const&) 162",
+      "expected": {
+        "top_site": "scan_batch",
+        "value": 162,
+        "unit": "samples"
+      }
+    },
+    "wait": {
+      "report": "gProfiler collapsed CPU sample stacks. Last field is the sample count.\n0;;profile_case;_start;__libc_start_main;(/usr/lib/x86_64-linux-gnu/libc.so.6);main;run_batches(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, bool, long);scan_batch(std::vector<unsigned int, std::allocator<unsigned int> > const&, std::vector<unsigned int, std::allocator<unsigned int> > const&) 46\n0;;profile_case;_start;__libc_start_main;(/usr/lib/x86_64-linux-gnu/libc.so.6);main;run_batches(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, bool, long);await_batch() 2",
+      "expected": {
+        "top_site": null,
+        "value": null,
+        "unit": null
+      }
+    }
+  },
+  "gperftools": {
+    "cpu": {
+      "report": "gperftools CPU samples. First numeric column is self samples and fourth is inclusive samples.\nTotal: 403 samples\n     403 100.0% 100.0%      403 100.0% scan_batch",
+      "expected": {
+        "top_site": "scan_batch",
+        "value": 403,
+        "unit": "samples"
+      }
+    },
+    "wait": {
+      "report": "gperftools CPU samples. First numeric column is self samples and fourth is inclusive samples.\nTotal: 168 samples\n     167  99.4%  99.4%      167  99.4% scan_batch\n       1   0.6% 100.0%        1   0.6% clock_nanosleep@@GLIBC_2.17\n       0   0.0% 100.0%      168 100.0% __libc_init_first@@GLIBC_2.2.5\n       0   0.0% 100.0%      168 100.0% __libc_start_main@GLIBC_2.2.5\n       0   0.0% 100.0%        1   0.6% __nanosleep@@GLIBC_2.2.6\n       0   0.0% 100.0%      168 100.0% _start\n       0   0.0% 100.0%        1   0.6% await_batch\n       0   0.0% 100.0%      168 100.0% main\n       0   0.0% 100.0%      168 100.0% run_batches",
+      "expected": {
+        "top_site": null,
+        "value": null,
+        "unit": null
+      }
+    }
+  }
+}
